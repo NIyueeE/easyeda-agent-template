@@ -64,6 +64,23 @@ Prettier 和普通 JSON 格式化器会破坏这种布局。请保持一行一�
 `interfaces`，会用于生成官方工程报告。请保持 `meta.layers` 与 `board.layers`
 一致，`just sync-check` 会检查这一对字段。
 
+## 接管已有工程
+
+已有 `.eprj3` 工程无需手写记录文件就能进入声明式工作流。在临时重建结果与
+源工程语义一致之前，源工程保持不变。
+
+1. 运行 `just inspect-project <project>`，在 `build/import/<name>/` 中生成语义
+   模型和能力报告。
+2. 全部特性都能表达时，运行 `just extract-design <project>` 写入 `design.json`
+   草稿。
+3. 运行 `just verify-import <project>`，通过 EasyEDA Pro 重建草稿，并比较位置、
+   导线、网络、功能块、铜线、过孔和板级结构与源工程。
+4. 运行 `just adopt-design <project>`，备份当前文件、写入 `design.json`，再发布
+   生成工程和锁定文件。
+
+包含铺铜、底层器件、非矩形板框、自定义原生规则或其他不支持特性的工程，继续
+把 `.eprj3` 作为原生源。详见[接管已有工程](adopting-projects.zh.md)。
+
 ## 通过官方库解析器件
 
 示例使用官方系统库器件：

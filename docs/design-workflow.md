@@ -69,6 +69,26 @@ Optional `meta` fields such as `function`, `input`, `mcu`, `layers`, `package`, 
 `interfaces` feed the official project report. Keep `meta.layers` equal to
 `board.layers`; `just sync-check` verifies that pair.
 
+## Adopt an existing project
+
+An existing `.eprj3` project can enter the declarative workflow without editing
+record files by hand. The source project stays unchanged until a temporary
+rebuild matches it semantically.
+
+1. Run `just inspect-project <project>` to create a semantic model and capability
+   report under `build/import/<name>/`.
+2. Run `just extract-design <project>` to write a draft `design.json` when every
+   feature is representable.
+3. Run `just verify-import <project>` to rebuild the draft with EasyEDA Pro and
+   compare placement, wiring, nets, blocks, tracks, vias, and board structure
+   with the source.
+4. Run `just adopt-design <project>` to back up the current files, write
+   `design.json`, and publish the generated project and lock.
+
+Projects with copper pours, bottom-side placement, non-rectangular outlines,
+custom native rules, or other unsupported features keep `.eprj3` as their
+native source. See [Adopting existing projects](adopting-projects.md).
+
 ## Resolve parts through the official library
 
 The example uses official system-library devices:

@@ -4,12 +4,18 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
 
 ## Source of truth
 
-- Edit `design.json`; treat `hardware/<design.name>` as generated output.
+- Edit `design.json` for declarative projects; treat `hardware/<design.name>`
+  as generated output. If a project uses features that the importer cannot
+  represent, keep its `.eprj3` folder as the native source.
 - Use the official scripts under `vendor/easyeda-eprj3-skill` as the authority for
   format, ERC, layout, DRC, netlist, and application APIs.
 - When changing a design, run `just plan`, then `just build`, then `just check`.
 - When EasyEDA Pro is available, run `just client-check`; for a full clean
   rebuild gate, run `just verify`.
+- Use `just inspect-project`, `just extract-design`, `just verify-import`, and
+  `just adopt-design` to move an existing `.eprj3` project into declarative
+  mode. Never hand-convert unsupported records or adopt a project after a parity
+  failure.
 - `just check` includes `just sync-check`, which verifies a SHA-256 lock over
   `design.json` and every generated project file. Any edit to either side without
   a rebuild fails even when the old project would still pass ERC and DRC.
@@ -49,6 +55,9 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
 - Minimum handoff: `just check` passes, including documentation and every offline
   design gate.
 - Design/source change: `just verify` passes when the desktop client is available.
+- Existing project adoption: `just verify-import` must pass before
+  `just adopt-design`; unsupported features block adoption and keep `.eprj3`
+  as the source of truth.
 - Review handoff: `just review` writes `build/project-report.md` and
   `build/netlist-audit.json`; the review script fails when `mechanical.ok` is
   false.

@@ -24,10 +24,30 @@ grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exc
 | 7 | `vendor/easyeda-eprj3-skill/UPSTREAM.md` | Update only when you deliberately change the pinned upstream skill revision |
 
 Files that normally need no edit: `justfile`, `scripts/check-docs.js`,
-`scripts/project-lock.js`, `scripts/build-project.js`, `scripts/review.js`,
-`scripts/client-project.js`, `.githooks/pre-commit`, `.github/workflows/ci.yml`,
-and `.gitattributes`. The build scripts derive the hardware directory from
-`design.json`.
+`scripts/project-lock.js`, `scripts/lib/project-build.js`,
+`scripts/build-project.js`, `scripts/import-project.js`,
+`scripts/lib/project-model.js`, `scripts/test-import.js`, `scripts/review.js`,
+`scripts/client-project.js`, `.githooks/pre-commit`,
+`.github/workflows/ci.yml`, and `.gitattributes`. The build scripts derive the
+hardware directory from `design.json`.
+
+## Starting from an existing project
+
+If you already have an `.eprj3` project, inspect it before copying data by hand:
+
+```bash
+just inspect-project path/to/MyBoard
+just extract-design path/to/MyBoard
+just verify-import path/to/MyBoard
+just adopt-design path/to/MyBoard
+```
+
+The first command writes a semantic model and a capability report. Extraction
+creates a `design.json` draft only when every feature is representable.
+Verification rebuilds the draft with EasyEDA Pro and compares the result with the
+source. Adoption writes the source and generated project only after verification
+passes. Projects with unsupported features keep `.eprj3` as their native source.
+See [Adopting existing projects](adopting-projects.md).
 
 ## After renaming
 

@@ -32,7 +32,7 @@ commands start EasyEDA Pro.
 | `just drc` | Offline copper connectivity, clearances, board-edge checks, and score using rules and NC pins from `design.json` (minimum 90) |
 | `just netcheck` | Pin-by-pin comparison of schematic and PCB netlists |
 | `just padcheck` | Real pad polygons, holes, solder mask, and board-edge geometry |
-| `just check` | `just docs-check`, `just sync-check`, and every design gate above |
+| `just check` | `just docs-check`, `just sync-check`, every design gate above, and the offline importer self-test |
 
 `just check` stops at the first failing recipe. `just drc` passes `design.json` to
 the official DRC, which applies the declared minimum track width, clearance, and
@@ -41,6 +41,23 @@ ground pour, so it reports one `D006` warning and no errors.
 
 `just hooks-install` sets `core.hooksPath` to `.githooks`. The pre-commit hook
 runs `just check` before each commit.
+
+## Existing project adoption
+
+These commands inspect and adopt an existing `.eprj3` project. `just inspect-project`
+and `just extract-design` run offline. `just verify-import` and
+`just adopt-design` need EasyEDA Pro. See
+[Adopting existing projects](adopting-projects.md) for the full contract.
+
+| Command | What it does |
+| --- | --- |
+| `just inspect-project <project>` | Write `build/import/<name>/project-model.json` and `report.md` without modifying the source |
+| `just extract-design <project>` | Write a draft `design.json` only when every feature is representable |
+| `just verify-import <project>` | Rebuild in temporary storage, run strict gates, and compare semantics with the source |
+| `just adopt-design <project>` | Verify, back up current files, write `design.json`, and publish the project and lock |
+
+For projects with unsupported features, keep the `.eprj3` project as the native
+source. `just inspect-project` still produces a readable model.
 
 ## Review artifacts
 

@@ -32,7 +32,7 @@ EasyEDA Pro。
 | `just drc` | 按 `design.json` 中的规则和 NC 引脚执行离线铜线连通、间距、板边检查和评分（最低分 90） |
 | `just netcheck` | 逐脚比较原理图和 PCB 网表 |
 | `just padcheck` | 真实焊盘多边形、钻孔、阻焊和板边几何 |
-| `just check` | `just docs-check`、`just sync-check` 以及上述全部设计门禁 |
+| `just check` | `just docs-check`、`just sync-check`、上述全部设计门禁以及离线导入自测 |
 
 `just check` 遇到第一个失败项就会停止。`just drc` 会把 `design.json` 传给
 官方 DRC，用它声明的最小线宽、间距和 NC 引脚列表进行检查。样例把 `GND` 作为
@@ -40,6 +40,23 @@ EasyEDA Pro。
 
 `just hooks-install` 会把 `core.hooksPath` 指向 `.githooks`。pre-commit hook
 会在每次提交前运行 `just check`。
+
+## 接管已有工程
+
+这些命令用于检查和接管已有 `.eprj3` 工程。`just inspect-project` 和
+`just extract-design` 可以离线运行；`just verify-import` 和
+`just adopt-design` 需要 EasyEDA Pro。完整约定见
+[接管已有工程](adopting-projects.zh.md)。
+
+| 命令 | 作用 |
+| --- | --- |
+| `just inspect-project <project>` | 在不修改源工程的情况下写入 `build/import/<name>/project-model.json` 和 `report.md` |
+| `just extract-design <project>` | 只有在全部特性都能表达时才写入 `design.json` 草稿 |
+| `just verify-import <project>` | 在临时目录重建、执行严格门禁，并与源工程比较语义 |
+| `just adopt-design <project>` | 验证、备份当前文件、写入 `design.json`，并发布工程和锁定文件 |
+
+如果工程包含不支持的特性，继续把 `.eprj3` 工程作为原生源。
+`just inspect-project` 仍然可以生成可读模型。
 
 ## 评审产物
 

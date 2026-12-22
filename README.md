@@ -10,6 +10,8 @@ This template keeps a circuit definition in `design.json`, builds a Git-friendly
 `.eprj3` folder project with the vendored official `easyeda-eprj3-skill`, and runs
 project JavaScript through Bun. The root `justfile` is the entry point for
 validation, review reports, client checks, and opening the project.
+An existing `.eprj3` project can also be inspected and adopted through the
+guarded import flow when it fits the supported schema.
 
 The included `example-env-sensor` project is a USB-C powered ESP32-C3 board with
 two schematic sheets, four PCB layers, an AMS1117-3.3 regulator, an SHT31 I2C
@@ -33,6 +35,9 @@ headers.
   schematic layout, copper DRC, netlists, and pad geometry.
 - EasyEDA Pro commands cover native schematic DRC, PCB DRC, netlist export,
   clean rebuild verification, and interactive opening.
+- Existing `.eprj3` projects can be inspected and, when fully representable,
+  extracted and adopted into `design.json` after a semantic rebuild check.
+  Unsupported features are reported instead of dropped.
 - `just review` writes the official project report and independent netlist audit
   package under `build/`. A successful client build publishes the new project
   and its source lock after every build check passes.
@@ -76,10 +81,15 @@ Pro client and access to the system library. The current bridge was verified in 
 with Windows EasyEDA Pro. Native Linux, macOS, or Windows setups may need changes
 in `scripts/easyeda-cli.js`.
 
+To bring an existing EasyEDA project into this workflow, start with
+`just inspect-project <path>` and follow the [adoption guide](docs/adopting-projects.md).
+
 ## Design rules
 
-- Keep `design.json` as the only design source. `.esch2`, `.epcb2`, and `.eprj3`
-  files are generated output.
+- In declarative mode, keep `design.json` as the only design source. `.esch2`,
+  `.epcb2`, and `.eprj3` files are generated output. If a project contains
+  features that cannot be represented, keep its `.eprj3` project as the native
+  source.
 - End schematic wires at exact pin connection points and PCB tracks at real pad
   centers. `just geometry` reports both.
 - Run `just sync-check` after editing `design.json`. It verifies a SHA-256 lock
@@ -102,6 +112,7 @@ in `scripts/easyeda-cli.js`.
 | --- | --- |
 | [docs/using-this-template.md](docs/using-this-template.md) | rename checklist, first build, daily changes |
 | [docs/checks.md](docs/checks.md) | offline gates, native client checks, CI boundaries |
+| [docs/adopting-projects.md](docs/adopting-projects.md) | inspect, extract, verify, and adopt an existing `.eprj3` project |
 | [docs/design-workflow.md](docs/design-workflow.md) | design source, official library parts, coordinates, WSL bridge |
 | [docs/github-actions.md](docs/github-actions.md) | hosted CI, self-hosted runner, available Actions |
 | [docs/structure.md](docs/structure.md) | what each file and directory is for |

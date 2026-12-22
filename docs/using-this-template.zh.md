@@ -23,10 +23,28 @@ grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exc
 | 7 | `vendor/easyeda-eprj3-skill/UPSTREAM.md` | 只有主动更换固定 upstream skill 版本时才更新 |
 
 通常不需要修改的文件包括 `justfile`、`scripts/check-docs.js`、
-`scripts/project-lock.js`、`scripts/build-project.js`、`scripts/review.js`、
+`scripts/project-lock.js`、`scripts/lib/project-build.js`、
+`scripts/build-project.js`、`scripts/import-project.js`、
+`scripts/lib/project-model.js`、`scripts/test-import.js`、`scripts/review.js`、
 `scripts/client-project.js`、`.githooks/pre-commit`、
 `.github/workflows/ci.yml` 和 `.gitattributes`。构建脚本会从 `design.json`
 推导硬件工程目录。
+
+## 从已有工程开始
+
+如果已有 `.eprj3` 工程，可以先检查它，不需要手工复制数据：
+
+```bash
+just inspect-project path/to/MyBoard
+just extract-design path/to/MyBoard
+just verify-import path/to/MyBoard
+just adopt-design path/to/MyBoard
+```
+
+第一条命令写入语义模型和能力报告。只有当全部特性都能表达时，提取才会生成
+`design.json` 草稿。验证会用 EasyEDA Pro 重新构建草稿，并与源工程比较。只有
+验证通过后，接管流程才会写入设计源和生成工程。包含不支持特性的工程继续以
+`.eprj3` 作为原生源。详见[接管已有工程](adopting-projects.zh.md)。
 
 ## 改完之后
 

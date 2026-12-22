@@ -64,8 +64,12 @@ padcheck: _require-bun
 docs-check: _require-bun
     @{{bun_bin}} scripts/check-docs.js
 
+# Project the committed sample into a design draft and verify fail-closed behavior.
+_import-self-test: _require-bun
+    @{{bun_bin}} scripts/test-import.js
+
 # Run documentation, the source lock, and every offline design gate. This is the default and CI entry point.
-check: docs-check validate sync-check intent erc lint drc netcheck padcheck
+check: docs-check validate sync-check intent erc lint drc netcheck padcheck _import-self-test
     @echo "Local checks passed."
 
 # Write the official project report and verified netlist audit under build/.
@@ -80,6 +84,22 @@ hooks-install:
 # Run every offline check, then rebuild from design.json in temporary storage without publishing.
 verify: check
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/build-project.js --verify
+
+# Inspect an existing .eprj3 project and write its semantic model under build/import/.
+inspect-project project: _require-bun
+    @{{bun_bin}} scripts/import-project.js inspect "{{project}}"
+
+# Extract a representable .eprj3 project to build/import/<name>/design.json without modifying the source.
+extract-design project: _require-bun
+    @{{bun_bin}} scripts/import-project.js extract "{{project}}"
+
+# Rebuild an extracted design in temporary storage and compare it with the source .eprj3 project.
+verify-import project: _require-bun
+    @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/import-project.js verify "{{project}}"
+
+# Verify and atomically adopt an .eprj3 project as design.json and hardware/<name>.
+adopt-design project: _require-bun
+    @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/import-project.js adopt "{{project}}"
 
 # Verify the desktop bridge and minimum supported EasyEDA Pro version.
 client-doctor: _require-bun

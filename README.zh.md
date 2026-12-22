@@ -10,6 +10,8 @@
 `easyeda-eprj3-skill` 生成适合 Git 管理的 `.eprj3` 文件夹工程，并通过 Bun
 运行项目 JavaScript。根目录的 `justfile` 提供校验、评审报告、客户端检查和
 打开工程等入口。
+已有 `.eprj3` 工程只要符合当前支持的 schema，也可以经过受控导入流程检查和
+接管。
 
 仓库附带的 `example-env-sensor` 是一块由 USB-C 供电的 ESP32-C3 电路板，包含
 两张原理图页、四层 PCB、AMS1117-3.3 稳压器、SHT31 I2C 传感器、原生 USB、
@@ -32,6 +34,8 @@
   铜皮 DRC、网表和焊盘几何。
 - EasyEDA Pro 命令覆盖原生原理图 DRC、PCB DRC、网表导出、干净重建校验
   和交互打开。
+- 已有 `.eprj3` 工程可以生成语义模型；在全部特性都可表达时，经过重建语义
+  检查后提取并接管为 `design.json`。不支持的特性会被报告，不会被静默丢弃。
 - `just review` 会把官方工程报告和独立网表审计包写入 `build/`。客户端构建只有
   在全部构建检查通过后，才会替换现有生成工程及其锁定文件。
 - 托管 Ubuntu CI 运行离线门禁并上传评审产物。另有一条手动工作流，在自托管
@@ -72,9 +76,15 @@ just verify
 当前路径桥接已在 WSL + Windows EasyEDA Pro 环境验证。在原生 Linux、macOS 或
 Windows 上使用时，可能需要调整 `scripts/easyeda-cli.js`。
 
+要把已有 EasyEDA 工程接入这套流程，可以先运行
+`just inspect-project <path>`，再按照[接管指南](docs/adopting-projects.zh.md)
+继续。
+
 ## 设计规则
 
-- 只把 `design.json` 当作设计源。`.esch2`、`.epcb2` 和 `.eprj3` 都是生成物。
+- 在声明式模式下，只把 `design.json` 当作设计源。`.esch2`、`.epcb2` 和
+  `.eprj3` 都是生成物。如果工程包含无法表达的特性，继续把其 `.eprj3`
+  工程作为原生源。
 - 原理图导线要结束在精确的引脚连接点上，PCB 走线要结束在真实焊盘中心。
   `just geometry` 可以报告这两类坐标。
 - 修改 `design.json` 后运行 `just sync-check`。它会校验覆盖 `design.json`
@@ -95,6 +105,7 @@ Windows 上使用时，可能需要调整 `scripts/easyeda-cli.js`。
 | --- | --- |
 | [docs/using-this-template.zh.md](docs/using-this-template.zh.md) | 改名清单、首次构建、日常修改 |
 | [docs/checks.zh.md](docs/checks.zh.md) | 离线门禁、原生客户端检查、CI 边界 |
+| [docs/adopting-projects.zh.md](docs/adopting-projects.zh.md) | 检查、提取、验证并接管已有 `.eprj3` 工程 |
 | [docs/design-workflow.zh.md](docs/design-workflow.zh.md) | 设计源、官方库器件、坐标、WSL 桥接 |
 | [docs/github-actions.zh.md](docs/github-actions.zh.md) | 托管 CI、自托管 runner、可用 Action |
 | [docs/structure.zh.md](docs/structure.zh.md) | 每个文件和目录的用途 |
