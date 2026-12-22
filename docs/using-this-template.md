@@ -24,14 +24,18 @@ grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exc
 | 7 | `vendor/easyeda-eprj3-skill/UPSTREAM.md` | Update only when you deliberately change the pinned upstream skill revision |
 
 Files that normally need no edit: `justfile`, `scripts/check-docs.js`,
-`scripts/build-project.js`, `scripts/capture-screenshots.js`,
-`.github/workflows/ci.yml`, and `.gitattributes`. The build scripts derive the
-hardware directory from `design.json`.
+`scripts/check-design-sync.js`, `scripts/build-project.js`,
+`scripts/capture-screenshots.js`, `scripts/report-project.js`,
+`scripts/audit-netlist.js`, `.githooks/pre-commit`, `.github/workflows/ci.yml`,
+and `.gitattributes`. The build scripts derive the hardware directory from
+`design.json`.
 
 ## After renaming
 
 ```bash
+just hooks-install
 just check
+just review
 just geometry
 just build
 just client-check
@@ -39,7 +43,10 @@ just ci
 ```
 
 `just check` validates the documentation and the repository project without the
-desktop client. `just build` regenerates the project through EasyEDA Pro.
+desktop client, including geometry parity between `design.json` and the generated
+project. `just build` regenerates the project in temporary storage and replaces
+`hardware/<design.name>` only after every build check passes. `just review` writes
+an official project report and netlist audit package under `build/`.
 `just client-check` runs the native client checks, and `just ci` performs a clean
 rebuild before running `just check` again. See [Checks](checks.md) for every
 command and its requirements.
@@ -47,6 +54,9 @@ command and its requirements.
 ## Daily development
 
 - Edit `design.json`, then run `just plan` and `just build`.
+- Run `just sync-check` if you change `design.json` without rebuilding. It fails
+  when the committed project still reflects an older placement, wire, track, via,
+  outline, or layer choice.
 - If you make a change in the EasyEDA Pro GUI, copy the accepted change back into
   `design.json` and rebuild. Do not keep both sides changing independently.
 - Run `just check` after every design change. Run `just client-check` when you
@@ -57,13 +67,16 @@ command and its requirements.
   line-oriented and LF-only. Rebuild them instead of reformatting them.
 - Use `just verify` or `just ci` before handing off a design. `just ci` is the
   widest local check.
+- Run `just hooks-install` once per clone if you want `just check` to run before
+  every commit.
 
 ## Before publishing a board
 
 Add a root license, review the final schematic and PCB in EasyEDA Pro, and export
 the fabrication files you plan to ship. Passing `just check` and
 `just client-check` does not cover stackup, impedance, copper-pour fill, 3D
-clearance, or manufacturing sign-off.
+clearance, or manufacturing sign-off. The files under `build/` are review aids
+and do not replace fabrication outputs or client sign-off.
 
 The sample's `D006` warning is intentional because it routes `GND` as a track tree
 on layer four instead of a copper pour. Replace that with a verified ground fill

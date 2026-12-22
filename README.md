@@ -9,7 +9,7 @@
 This template keeps a circuit definition in `design.json`, builds a Git-friendly
 `.eprj3` folder project with the vendored official `easyeda-eprj3-skill`, and runs
 project JavaScript through Bun. The root `justfile` is the entry point for
-validation, client checks, screenshots, and opening the project.
+validation, review reports, client checks, screenshots, and opening the project.
 
 The included `example-env-sensor` project is a USB-C powered ESP32-C3 board with
 two schematic sheets, four PCB layers, an AMS1117-3.3 regulator, an SHT31 I2C
@@ -29,12 +29,17 @@ headers.
 - The sample project has 30 parts, two schematic sheets, 315 copper segments,
   70 vias, and a 2600 × 1600 mil four-layer outline.
 - The official `easyeda-eprj3-skill` `2.2.13` is pinned under `vendor/`.
-- Offline gates cover format, intent, ERC, schematic layout, copper DRC, netlists,
-  and pad geometry.
+- Offline gates cover format, design-to-project geometry parity, intent, ERC,
+  schematic layout, copper DRC, netlists, and pad geometry.
 - EasyEDA Pro commands cover native schematic DRC, PCB DRC, netlist export,
   screenshots, clean rebuild verification, and interactive opening.
-- Hosted Ubuntu CI runs the offline gates. A manual workflow targets a self-hosted
-  runner for native client checks.
+- `just review` writes the official project report and independent netlist audit
+  package under `build/`. A successful client build publishes the new project
+  only after every build check passes.
+- Hosted Ubuntu CI runs the offline gates and uploads review artifacts. A manual
+  workflow targets a self-hosted runner for native client checks and optional
+  screenshots.
+- `just hooks-install` enables the offline pre-commit hook for local changes.
 - Project JavaScript runs through Bun, and `justfile` is the single entry point.
 
 ## Requirements
@@ -47,13 +52,16 @@ headers.
 ## Quick start
 
 1. Select `Use this template` on GitHub, or clone the repository.
-2. Edit `name`, parts, nets, board outline, coordinates, and tracks in `design.json`.
-3. Run `just geometry` to read the real symbol pins and footprint pads.
-4. Run `just plan`, then `just build`, to regenerate `hardware/<design.name>`.
-5. Run `just check`. With EasyEDA Pro running, run `just client-check` as well.
+2. Run `just hooks-install` to enable the offline pre-commit check.
+3. Edit `name`, parts, nets, board outline, coordinates, and tracks in `design.json`.
+4. Run `just geometry` to read the real symbol pins and footprint pads.
+5. Run `just plan`, then `just build`, to regenerate `hardware/<design.name>`.
+6. Run `just check`. With EasyEDA Pro running, run `just client-check` as well.
 
 ```bash
+just hooks-install
 just check
+just review
 just geometry
 just build
 just client-check
@@ -72,6 +80,9 @@ in `scripts/easyeda-cli.js`.
   files are generated output.
 - End schematic wires at exact pin connection points and PCB tracks at real pad
   centers. `just geometry` reports both.
+- Run `just sync-check` after editing `design.json`. It compares part placement,
+  schematic wires, PCB placement, copper, vias, board size, and layer count with
+  the generated project. `just check` includes it.
 - Keep `.eprj3`, `.esch2`, and `.epcb2` files as one record per line with LF
   endings. Prettier and generic JSON formatters break this layout.
 - Let EasyEDA Pro import the schematic into the PCB. Offline preset generation can

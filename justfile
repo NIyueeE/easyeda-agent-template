@@ -24,13 +24,17 @@ geometry: _require-bun
 plan: _require-bun
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" LCEDA_PRO_CLI="{{client_wrapper}}" {{bun_bin}} {{skill_dir}}/scripts/build.js --design {{design}} --dir {{project_dir}} --plan
 
-# Rebuild hardware/<design.name> through EasyEDA Pro and copy it into the repo.
+# Rebuild in temporary storage and publish hardware/<design.name> after every gate passes.
 build: _require-bun
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/build-project.js --build
 
 # Run the official eprj3 format and reference validator.
 validate: _require-bun
     @{{bun_bin}} {{skill_dir}}/scripts/validate.js --dir {{project_dir}} --json
+
+# Compare design.json with the generated schematic and PCB geometry.
+sync-check: _require-bun
+    @{{bun_bin}} scripts/check-design-sync.js
 
 # Check polarity, value ranges, and other declared design intent.
 intent: _require-bun
@@ -61,10 +65,27 @@ docs-check: _require-bun
     @{{bun_bin}} scripts/check-docs.js
 
 # Run documentation and every offline design gate. This is the default and CI entry point.
-check: docs-check validate intent erc lint drc netcheck padcheck
+check: docs-check validate sync-check intent erc lint drc netcheck padcheck
     @echo "Local checks passed."
 
-# Clean rebuild from design.json and run the design gates in temporary storage.
+# Write a human-readable project report under build/.
+report: _require-bun
+    @{{bun_bin}} scripts/report-project.js
+
+# Write and verify the independent netlist audit package under build/.
+audit: _require-bun
+    @{{bun_bin}} scripts/audit-netlist.js
+
+# Generate both review artifacts.
+review: report audit
+    @echo "Review artifacts are in build/."
+
+# Install the optional offline pre-commit hook.
+hooks-install:
+    @git config core.hooksPath .githooks
+    @echo "Installed Git hooks from .githooks."
+
+# Clean rebuild from design.json in temporary storage, with review artifacts.
 verify: _require-bun
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/build-project.js --verify
 
@@ -77,7 +98,7 @@ client-doctor: _require-bun
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" LCEDA_PRO_CLI="{{client_wrapper}}" {{bun_bin}} {{skill_dir}}/scripts/eda.js doctor
 
 # Copy the generated project to a Windows-visible staging directory on WSL.
-client-sync: _require-bun
+client-sync: _require-bun sync-check
     @{{bun_bin}} scripts/stage-client-project.js
 
 # Run EasyEDA Pro's native schematic DRC.
@@ -102,5 +123,5 @@ client-check: client-doctor client-sch-drc client-netlist client-pcb-drc
     @echo "EasyEDA Pro client checks passed."
 
 # Open the project in the visible EasyEDA Pro GUI.
-open: _require-bun
+open: _require-bun sync-check
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" "{{client_wrapper}}" open --path '{{project_dir}}/{{project_name}}.eprj3' --headless false

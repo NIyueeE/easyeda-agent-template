@@ -1,14 +1,12 @@
 import { spawnSync } from "node:child_process";
 import {
-  chmodSync,
-  cpSync,
   mkdirSync,
   readFileSync,
-  readdirSync,
   rmSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { findWindowsTemp } from "./lib/client-stage.js";
+import { publishProject } from "./lib/project-publish.js";
 
 const root = resolve(import.meta.dir, "..");
 const designPath = join(root, "design.json");
@@ -30,6 +28,20 @@ const officialPadcheck = join(
   "easyeda-eprj3-skill",
   "scripts",
   "padcheck.js",
+);
+const officialReport = join(
+  root,
+  "vendor",
+  "easyeda-eprj3-skill",
+  "scripts",
+  "report.js",
+);
+const officialNetlist = join(
+  root,
+  "vendor",
+  "easyeda-eprj3-skill",
+  "scripts",
+  "netlist.js",
 );
 const cliWrapper = join(root, "scripts", "easyeda-cli.js");
 const realCli =
@@ -58,14 +70,6 @@ function runBun(args, extraEnv = {}) {
   return result.status ?? 1;
 }
 
-function normalizeFileModes(dir) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) normalizeFileModes(path);
-    else if (entry.isFile()) chmodSync(path, 0o644);
-  }
-}
-
 const windowsTemp = findWindowsTemp();
 const runRoot = windowsTemp
   ? join(
@@ -74,11 +78,18 @@ const runRoot = windowsTemp
       `run-${process.pid}-${Date.now()}`,
     )
   : join(root, "build", ".work", `run-${process.pid}-${Date.now()}`);
-const targetDir =
-  windowsTemp || mode === "verify"
-    ? join(runRoot, projectName)
-    : finalProjectDir;
+const targetDir = join(runRoot, projectName);
 const reportPath = mode === "verify" ? verifyReport : buildReport;
+const reviewReportPath = join(
+  root,
+  "build",
+  mode === "verify" ? "verify-project-report.md" : "project-report.md",
+);
+const auditPath = join(
+  root,
+  "build",
+  mode === "verify" ? "verify-netlist-audit.json" : "netlist-audit.json",
+);
 
 let exitCode = 0;
 try {
@@ -111,12 +122,57 @@ try {
     if (padcheckStatus !== 0) exitCode = padcheckStatus;
   }
 
-  if (exitCode === 0 && mode === "build" && windowsTemp) {
-    rmSync(finalProjectDir, { recursive: true, force: true });
-    mkdirSync(dirname(finalProjectDir), { recursive: true });
-    cpSync(targetDir, finalProjectDir, { recursive: true });
-    normalizeFileModes(finalProjectDir);
-    console.log(`Copied generated project to ${finalProjectDir}`);
+  if (exitCode === 0) {
+    const reportStatus = runBun([
+      officialReport,
+      "--dir",
+      targetDir,
+      "--design",
+      designPath,
+      "--report",
+      reportPath,
+      "--out",
+      reviewReportPath,
+    ]);
+    if (reportStatus !== 0) exitCode = reportStatus;
+  }
+
+  if (exitCode === 0) {
+    const auditStatus = runBun([
+      officialNetlist,
+      "--dir",
+      targetDir,
+      "--design",
+      designPath,
+      "--audit",
+      auditPath,
+    ]);
+    if (auditStatus !== 0) {
+      exitCode = auditStatus;
+    } else {
+      let audit;
+      try {
+        audit = JSON.parse(readFileSync(auditPath, "utf8"));
+      } catch (error) {
+        console.error(`Unable to read netlist audit ${auditPath}: ${error.message}`);
+        exitCode = 1;
+      }
+      if (audit && audit.mechanical?.ok !== true) {
+        console.error(`Netlist audit failed: ${auditPath}`);
+        exitCode = 1;
+      }
+    }
+  }
+
+  if (exitCode === 0 && mode === "build") {
+    const publishWorkDir = join(
+      root,
+      "build",
+      ".publish",
+      `${projectName}-${process.pid}-${Date.now()}`,
+    );
+    publishProject(targetDir, finalProjectDir, publishWorkDir);
+    console.log(`Published generated project to ${finalProjectDir}`);
   }
 
   if (exitCode === 0 && mode === "verify") {

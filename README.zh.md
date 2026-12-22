@@ -8,8 +8,8 @@
 
 本模板把电路定义保存在 `design.json` 中，使用随仓库分发的官方
 `easyeda-eprj3-skill` 生成适合 Git 管理的 `.eprj3` 文件夹工程，并通过 Bun
-运行项目 JavaScript。根目录的 `justfile` 提供校验、客户端检查、截图和打开
-工程等入口。
+运行项目 JavaScript。根目录的 `justfile` 提供校验、评审报告、客户端检查、
+截图和打开工程等入口。
 
 仓库附带的 `example-env-sensor` 是一块由 USB-C 供电的 ESP32-C3 电路板，包含
 两张原理图页、四层 PCB、AMS1117-3.3 稳压器、SHT31 I2C 传感器、原生 USB、
@@ -28,11 +28,15 @@
 - 样例工程包含 30 个器件、两张原理图页、315 段铜线、70 个过孔和一块
   2600 × 1600 mil 的四层板。
 - 官方 `easyeda-eprj3-skill` `2.2.13` 固定在 `vendor/` 中。
-- 离线门禁覆盖格式、设计意图、ERC、原理图版面、铜皮 DRC、网表和焊盘几何。
+- 离线门禁覆盖格式、设计源与生成工程的几何一致性、设计意图、ERC、原理图版面、
+  铜皮 DRC、网表和焊盘几何。
 - EasyEDA Pro 命令覆盖原生原理图 DRC、PCB DRC、网表导出、截图、干净重建校验
   和交互打开。
-- 托管 Ubuntu CI 运行离线门禁。另有一条手动工作流，在自托管 runner 上执行
-  原生客户端检查。
+- `just review` 会把官方工程报告和独立网表审计包写入 `build/`。客户端构建只有
+  在全部构建检查通过后，才会替换现有生成工程。
+- 托管 Ubuntu CI 运行离线门禁并上传评审产物。另有一条手动工作流，在自托管
+  runner 上执行原生客户端检查和可选截图。
+- `just hooks-install` 可以启用本地离线 pre-commit hook。
 - 项目 JavaScript 通过 Bun 运行，`justfile` 是统一入口。
 
 ## 环境要求
@@ -45,13 +49,16 @@
 ## 快速开始
 
 1. 在 GitHub 选择 `Use this template`，或直接克隆仓库。
-2. 修改 `design.json` 中的 `name`、器件、网络、板框、坐标和走线。
-3. 运行 `just geometry`，读取真实的符号引脚和封装焊盘。
-4. 运行 `just plan`，再运行 `just build`，重新生成 `hardware/<design.name>`。
-5. 运行 `just check`。EasyEDA Pro 运行时，再运行 `just client-check`。
+2. 运行 `just hooks-install`，启用离线 pre-commit 检查。
+3. 修改 `design.json` 中的 `name`、器件、网络、板框、坐标和走线。
+4. 运行 `just geometry`，读取真实的符号引脚和封装焊盘。
+5. 运行 `just plan`，再运行 `just build`，重新生成 `hardware/<design.name>`。
+6. 运行 `just check`。EasyEDA Pro 运行时，再运行 `just client-check`。
 
 ```bash
+just hooks-install
 just check
+just review
 just geometry
 just build
 just client-check
@@ -68,6 +75,9 @@ Windows 上使用时，可能需要调整 `scripts/easyeda-cli.js`。
 - 只把 `design.json` 当作设计源。`.esch2`、`.epcb2` 和 `.eprj3` 都是生成物。
 - 原理图导线要结束在精确的引脚连接点上，PCB 走线要结束在真实焊盘中心。
   `just geometry` 可以报告这两类坐标。
+- 修改 `design.json` 后运行 `just sync-check`。它会比较器件位置、原理图导线、
+  PCB 器件位置、铜线、过孔、板框尺寸和层数与生成工程是否一致，`just check`
+  已经包含这项检查。
 - `.eprj3`、`.esch2` 和 `.epcb2` 必须保持一行一条记录，并使用 LF 换行。
   Prettier 和普通 JSON 格式化器会破坏这种布局。
 - 让 EasyEDA Pro 把原理图导入 PCB。离线预设生成可以得到一致的网表，但客户端

@@ -38,3 +38,24 @@ jobs:
 
       - name: Run offline EasyEDA checks
         run: just check
+
+      - name: Generate review artifacts
+        run: just review
+
+      - name: Upload review artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: design-review
+          path: |
+            build/project-report.md
+            build/netlist-audit.json
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Verify checks left the working tree clean
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error::Checks modified the working tree."
+            exit 1
+          fi

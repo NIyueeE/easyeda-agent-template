@@ -24,6 +24,10 @@ just check
 EasyEDA Pro，不下载器件库，也不打开桌面会话。它检查已提交的 `.eprj3` 工程与
 `design.json` 是否一致，可以作为推送或拉取请求的必需检查。
 
+`just check` 之后，工作流会运行 `just review`，并上传 `design-review` artifact，
+其中包含 `build/project-report.md` 和 `build/netlist-audit.json`。最后一步会在
+检查留下任何已跟踪或未跟踪改动时失败。
+
 工作流把每个 Action 固定到具体版本和提交：
 
 | Action | 版本 | Commit |
@@ -31,6 +35,7 @@ EasyEDA Pro，不下载器件库，也不打开桌面会话。它检查已提交
 | [`actions/checkout`](https://github.com/actions/checkout/releases/tag/v7.0.1) | `v7.0.1` | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | [`oven-sh/setup-bun`](https://github.com/oven-sh/setup-bun/releases/tag/v2.2.0) | `v2.2.0` | `0c5077e51419868618aeaa5fe8019c62421857d6` |
 | [`extractions/setup-just`](https://github.com/extractions/setup-just/releases/tag/v4) | `v4.0.0` | `53165ef7e734c5c07cb06b3c8e7b647c5aa16db3` |
+| [`actions/upload-artifact`](https://github.com/actions/upload-artifact/releases/tag/v7.0.2) | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 
 ## 自托管客户端检查
 
@@ -50,7 +55,10 @@ runner 需要 Linux 或 WSL 环境，并具备：
 - 可选仓库变量 `LCEDA_PRO_CLI`，用于指向真实客户端可执行文件。
 
 job 会先运行 `just client-doctor`，再运行 `just client-check`。启用
-`clean_rebuild` 输入后，还会运行 `just verify`。
+`clean_rebuild` 输入后，还会运行 `just verify`。每次运行都会写入并上传
+`client-review` artifact，其中包含工程报告和网表审计。启用
+`capture_screenshots` 后会运行 `just client-screenshots`，并上传
+`client-screenshots` artifact。最后一步会确认工作流没有改动工作树。
 
 自定义标签 `easyeda-pro` 已在 [`actionlint.yaml`](../.github/actionlint.yaml)
 中声明。使用该显式配置时，两个工作流都通过了 actionlint 1.7.12。

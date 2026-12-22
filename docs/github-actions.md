@@ -25,6 +25,11 @@ does not contact EasyEDA Pro, download device libraries, or open a desktop sessi
 It checks the committed `.eprj3` project against `design.json` and can serve as a
 required push or pull request check.
 
+After `just check`, the workflow runs `just review` and uploads a `design-review`
+artifact containing `build/project-report.md` and `build/netlist-audit.json`. A
+final step fails if the checks leave any tracked or untracked change in the
+working tree.
+
 The workflow pins each Action to a version and commit:
 
 | Action | Version | Commit |
@@ -32,6 +37,7 @@ The workflow pins each Action to a version and commit:
 | [`actions/checkout`](https://github.com/actions/checkout/releases/tag/v7.0.1) | `v7.0.1` | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | [`oven-sh/setup-bun`](https://github.com/oven-sh/setup-bun/releases/tag/v2.2.0) | `v2.2.0` | `0c5077e51419868618aeaa5fe8019c62421857d6` |
 | [`extractions/setup-just`](https://github.com/extractions/setup-just/releases/tag/v4) | `v4.0.0` | `53165ef7e734c5c07cb06b3c8e7b647c5aa16db3` |
+| [`actions/upload-artifact`](https://github.com/actions/upload-artifact/releases/tag/v7.0.2) | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 
 ## Self-hosted client checks
 
@@ -52,7 +58,11 @@ The runner needs a Linux or WSL environment with:
   executable.
 
 The job runs `just client-doctor`, then `just client-check`. Setting the
-`clean_rebuild` input also runs `just verify`.
+`clean_rebuild` input also runs `just verify`. Every run writes and uploads a
+`client-review` artifact with the project report and netlist audit. Setting
+`capture_screenshots` runs `just client-screenshots` and uploads a
+`client-screenshots` artifact. The final step checks that the workflow left the
+working tree clean.
 
 The custom `easyeda-pro` label is declared in
 [`actionlint.yaml`](../.github/actionlint.yaml). Both workflows pass actionlint

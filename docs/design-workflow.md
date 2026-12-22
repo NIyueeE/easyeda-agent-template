@@ -60,6 +60,16 @@ Do not edit the generated project in the GUI while also changing `design.json`.
 Choose which side is the source. If a GUI edit needs to persist, move that change
 back into `design.json` and rebuild.
 
+`just sync-check` compares the design file with the generated project for part
+placement, schematic wires, board outline, copper layer count, PCB placement,
+tracks, and vias. It runs inside `just check`, so an older committed project fails
+even when that project would pass its own ERC and DRC. Rebuild after a layout,
+copper, or naming change.
+
+Optional `meta` fields such as `function`, `input`, `mcu`, `layers`, `package`, and
+`interfaces` feed the official project report. Keep `meta.layers` equal to
+`board.layers`; `just sync-check` verifies that pair.
+
 ## Resolve parts through the official library
 
 The example uses official system-library devices:
@@ -103,8 +113,12 @@ adds a small path bridge:
 
 - `/mnt/c/...` paths become `C:\...`.
 - WSL paths use `wslpath -w` to produce a Windows-visible path.
-- Client build and check work is copied to a Windows local temporary directory.
+- Client build and check work runs in a Windows local temporary directory.
   Electron handles local drives more reliably than UNC paths in headless sessions.
+- A build writes into temporary storage, runs the build gates, project report, and
+  netlist audit, then replaces `hardware/<design.name>` only after every step
+  passes. Published files are normalized to mode `0644` so WSL copies do not add
+  executable-bit churn to Git.
 - Project host scripts still run through Bun.
 
 ## Know what offline checks cover
@@ -112,6 +126,7 @@ adds a small path bridge:
 Offline gates support CI and fast iteration. They check:
 
 - format, structure, and references;
+- source-to-project placement, wire, board, layer, track, and via parity;
 - declared design intent and polarity;
 - schematic ERC and layout;
 - the schematic and PCB netlists;
@@ -120,6 +135,7 @@ Offline gates support CI and fast iteration. They check:
 Native verification remains necessary for:
 
 - EasyEDA Pro client DRC;
+- the native safe-spacing, via, and track rule set stored in the client project;
 - stackup, impedance, and differential constraints;
 - actual copper-pour fill, islands, and return paths;
 - 3D assembly, silkscreen, and production checks;

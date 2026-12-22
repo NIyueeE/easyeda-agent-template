@@ -10,6 +10,9 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
 - When changing a design, run `just plan`, then `just build`, then `just check`.
 - When EasyEDA Pro is available, run `just client-check`; for a full clean
   rebuild gate, run `just ci`.
+- `just check` includes `just sync-check`, so a generated project that still
+  reflects older placement, wiring, tracks, vias, outline, or layer settings
+  fails even when its own ERC and DRC pass.
 
 ## Runtime
 
@@ -47,9 +50,15 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
   design gate.
 - Design/source change: `just verify` or `just ci` passes when the desktop
   client is available.
+- Review handoff: `just review` writes `build/project-report.md` and
+  `build/netlist-audit.json`; the audit recipe fails when `mechanical.ok` is
+  false.
 - Do not claim manufacturing readiness from local checks alone. Native client
   DRC, stackup, copper pours, assembly space, and Gerber review remain separate
   sign-off steps.
+- The build writes to temporary storage and replaces `hardware/<design.name>`
+  only after build checks, `padcheck`, the project report, and the netlist audit
+  pass. Keep that publish boundary when changing build scripts.
 - A `D006` warning can be intentional when the design explains why it uses routed
   returns instead of a pour; record the reason or add a verified copper pour
   before claiming a zero-warning DRC.

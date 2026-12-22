@@ -2,6 +2,18 @@
   "name": "example-env-sensor",
   "pcbName": "Env_Sensor",
   "description": "USB-C powered ESP32-C3 environmental sensor node with native USB, SHT31 I2C sensing, UART and OLED headers, reset/boot/user controls, and a 4-layer PCB.",
+  "meta": {
+    "function": "USB-C powered ESP32-C3 environmental sensor node",
+    "input": "+5V",
+    "interfaces": [
+      "USB-C",
+      "UART",
+      "I2C expansion"
+    ],
+    "mcu": "ESP32-C3-WROOM-02-N4",
+    "layers": 4,
+    "package": "0603/0805 SMD, ESP32 module, through-hole headers"
+  },
   "sheet": {
     "schematic": "Env_Sensor",
     "name": "Power_USB"
