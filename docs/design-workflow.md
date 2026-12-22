@@ -6,6 +6,10 @@ EasyEDA Pro `.eprj3` projects store source data as a directory of line-oriented
 text files. The workflow below was verified with EasyEDA Pro 4.1.128 and focuses on
 repeatable generation and checks that catch real connectivity errors.
 
+`design.json` is the declarative source. `just build` generates the `.eprj3` folder
+from it, and the importer converts a representable `.eprj3` folder back into
+`design.json`.
+
 ## Example project
 
 The included `example-env-sensor` project is a 30-part environmental sensor node:
@@ -56,6 +60,10 @@ The repeatable workflow starts with a declarative design file:
    `just client-check`; run `just verify` for all offline checks plus a clean
    rebuild.
 
+This is the `design.json -> hardware/<design.name>` direction. The build stages
+embedded libraries, applies authored placement and copper data, and runs the same
+client import path used by new system-library projects.
+
 Do not edit the generated project in the GUI while also changing `design.json`.
 Choose which side is the source. If a GUI edit needs to persist, move that change
 back into `design.json` and rebuild.
@@ -69,21 +77,34 @@ Optional `meta` fields such as `function`, `input`, `mcu`, `layers`, `package`, 
 `interfaces` feed the official project report. Keep `meta.layers` equal to
 `board.layers`; `just sync-check` verifies that pair.
 
+## Run project scripts with Bun
+
+Every project-maintained JavaScript file runs through Bun `1.5+`. `just lint-js`
+invokes `bun lint --max-warnings 0` with the strict categories and rules in
+`bunfig.toml`. The pinned upstream snapshot under `vendor/` is excluded.
+`just check` includes the lint pass.
+
 ## Adopt an existing project
 
-An existing `.eprj3` project can enter the declarative workflow without editing
-record files by hand. The source project stays unchanged until a temporary
-rebuild matches it semantically.
+This is the reverse direction, `.eprj3 -> design.json`. An existing project can
+enter the declarative workflow without editing record files by hand. The source
+project stays unchanged until a temporary rebuild matches it semantically.
 
-1. Run `just inspect-project <project>` to create a semantic model and capability
-   report under `build/import/<name>/`.
+1. Run `just inspect-project <project>` to validate the source and write a semantic
+   model plus a capability report under `build/import/<name>/`. Embedded symbol and
+   footprint documents are preserved, empty client tombstones are ignored, and wire
+   nets are recovered from connected flags, ports, and named pins when the saved
+   `NET` value is empty.
 2. Run `just extract-design <project>` to write a draft `design.json` when every
-   feature is representable.
+   feature is representable. Imported parts reference the embedded documents through
+   `design.json.libraries`.
 3. Run `just verify-import <project>` to rebuild the draft with EasyEDA Pro and
-   compare placement, wiring, nets, blocks, tracks, vias, and board structure
-   with the source.
-4. Run `just adopt-design <project>` to back up the current files, write
-   `design.json`, and publish the generated project and lock.
+   compare the source project model with the rebuilt model. The check also
+   re-extracts the rebuilt project and compares that design projection with the
+   draft, covering placement, wiring, nets, blocks, libraries, tracks, vias, and
+   board structure.
+4. Run `just adopt-design <project>` to back up the current source and generated
+   project, write `design.json`, and publish its generated project and lock.
 
 Projects with copper pours, bottom-side placement, non-rectangular outlines,
 custom native rules, or other unsupported features keep `.eprj3` as their
@@ -101,17 +122,20 @@ The example uses official system-library devices:
 | `U3` SHT31-DIS-B2.5kS sensor | `C80862` |
 | `H1`, `H2` 4-pin 2.54 mm headers | `C124378` |
 
-During a build, `build.js` uses the EasyEDA Pro CLI to resolve each device, places
-the official symbol, runs the client's `importChanges` operation to create PCB
-footprints and pad nets, then applies the coordinates and tracks from
-`design.json`.
+For system-library parts, the build uses the EasyEDA Pro CLI to resolve each `ic`
+device, places the official symbol, and runs the client's `importChanges` operation
+to create PCB footprints and pad nets. It then applies the coordinates and tracks
+from `design.json`.
 
 Declare system-library devices in `design.json` with their `ic` and `lcsc` fields
 so EasyEDA Pro resolves the real symbol and footprint.
 
-Offline preset generation can produce a matching pin-level netlist while the
-EasyEDA Pro client still displays `Import Changes: Netlist Error`. The system
-library plus client import path avoids that stale badge.
+Imported or custom parts keep complete `symbolDoc` and `footprintDoc` records in
+`design.json.libraries`. `scripts/lib/project-build.js` stages those records for the
+official builder. When a design has no `ic` parts, the wrapper runs the same client
+`importChanges` pass after offline emission, restores the authored placements, and
+keeps existing tracks and vias. This avoids the stale `Import Changes: Netlist
+Error` badge that can appear when only offline preset files are written.
 
 ## Take coordinates from the geometry API
 
@@ -144,12 +168,14 @@ adds a small path bridge:
 
 Offline gates support CI and fast iteration. They check:
 
+- Bun's strict JavaScript lint rules and English/Chinese documentation parity;
 - format, structure, and references;
 - the SHA-256 source lock for `design.json` and the generated project;
 - declared design intent and polarity;
 - schematic ERC and layout;
 - the schematic and PCB netlists;
-- copper connectivity, clearances, board edges, drills, and true pad polygons.
+- copper connectivity, clearances, board edges, drills, and true pad polygons;
+- the offline `.eprj3 -> design.json -> .eprj3 -> design.json` importer round-trip.
 
 Native verification remains necessary for:
 

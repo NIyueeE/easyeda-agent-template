@@ -1,0 +1,26 @@
+[lint]
+ignorePatterns = ["vendor/"]
+
+[lint.categories]
+correctness = "error"
+suspicious = "error"
+perf = "error"
+
+[lint.rules]
+curly = "error"
+eqeqeq = "error"
+no-shadow = "error"
+no-var = "error"
+no-negated-condition = "error"
+prefer-const = "error"
+require-unicode-regexp = "error"
+"unicorn/consistent-function-scoping" = "error"
+"unicorn/explicit-length-check" = "error"
+"unicorn/new-for-builtins" = "error"
+"unicorn/no-array-callback-reference" = "error"
+"unicorn/no-array-sort" = "error"
+"unicorn/no-lonely-if" = "error"
+"unicorn/no-negated-condition" = "error"
+"unicorn/no-useless-spread" = "error"
+"unicorn/no-useless-undefined" = "error"
+"unicorn/prefer-string-replace-all" = "error"

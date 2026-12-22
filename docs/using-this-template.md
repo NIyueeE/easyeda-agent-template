@@ -23,13 +23,14 @@ grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exc
 | 6 | `LICENSE` | Add a root license before publishing your own design or project |
 | 7 | `vendor/easyeda-eprj3-skill/UPSTREAM.md` | Update only when you deliberately change the pinned upstream skill revision |
 
-Files that normally need no edit: `justfile`, `scripts/check-docs.js`,
-`scripts/project-lock.js`, `scripts/lib/project-build.js`,
-`scripts/build-project.js`, `scripts/import-project.js`,
-`scripts/lib/project-model.js`, `scripts/test-import.js`, `scripts/review.js`,
-`scripts/client-project.js`, `.githooks/pre-commit`,
-`.github/workflows/ci.yml`, and `.gitattributes`. The build scripts derive the
-hardware directory from `design.json`.
+Files that normally need no edit: `justfile`, `bunfig.toml`,
+`scripts/check-docs.js`, `scripts/project-lock.js`,
+`scripts/lib/project-build.js`, `scripts/lib/easyeda-library-preload.js`,
+`scripts/lib/project-metadata.js`, `scripts/build-project.js`,
+`scripts/import-project.js`, `scripts/lib/project-model.js`,
+`scripts/test-import.js`, `scripts/review.js`, `scripts/client-project.js`,
+`.githooks/pre-commit`, `.github/workflows/ci.yml`, and `.gitattributes`. The
+build scripts derive the hardware directory from `design.json`.
 
 ## Starting from an existing project
 
@@ -42,17 +43,21 @@ just verify-import path/to/MyBoard
 just adopt-design path/to/MyBoard
 ```
 
-The first command writes a semantic model and a capability report. Extraction
-creates a `design.json` draft only when every feature is representable.
-Verification rebuilds the draft with EasyEDA Pro and compares the result with the
-source. Adoption writes the source and generated project only after verification
-passes. Projects with unsupported features keep `.eprj3` as their native source.
-See [Adopting existing projects](adopting-projects.md).
+These commands convert an `.eprj3` project into `design.json`; `just build`
+generates an `.eprj3` project from `design.json` in the other direction. Inspection
+writes a semantic model and a capability report. Extraction creates a draft with
+embedded symbol and footprint records under `design.json.libraries` only when
+every feature is representable. Verification rebuilds the draft with EasyEDA Pro,
+compares the project models, and re-extracts the rebuilt project to compare its
+design projection. Adoption writes the source and generated project only after
+verification passes. Projects with unsupported features keep `.eprj3` as their
+native source. See [Adopting existing projects](adopting-projects.md).
 
 ## After renaming
 
 ```bash
 just hooks-install
+just lint-js
 just geometry
 just plan
 just build
@@ -62,13 +67,15 @@ just client-check
 just verify
 ```
 
-`just check` validates the documentation, the source lock, and the offline gates
-without the desktop client. `just build` runs the official build and `padcheck`
-in temporary storage, then replaces `hardware/<design.name>` and its lock only
-after every check passes. `just review` writes an official project report and
-netlist audit package under `build/`. `just client-check` runs the native client
-checks, and `just verify` runs every offline check plus a clean client build in
-temporary storage. See [Checks](checks.md) for every command and its requirements.
+`just check` runs the Bun lint pass, documentation checks, the source lock, every
+offline gate, and the importer self-test without the desktop client. `just build`
+runs the official build and `padcheck` in temporary storage, stages embedded
+libraries, restores metadata, and runs the client `importChanges` pass for designs
+without `ic` parts. It replaces `hardware/<design.name>` and its lock only after
+every check passes. `just review` writes an official project report and netlist
+audit package under `build/`. `just client-check` runs the native client checks,
+and `just verify` runs every offline check plus a clean client build in temporary
+storage. See [Checks](checks.md) for every command and its requirements.
 
 ## Daily development
 
@@ -77,6 +84,9 @@ temporary storage. See [Checks](checks.md) for every command and its requirement
   generated project after the last build makes it fail; run `just build`.
 - If you make a change in the EasyEDA Pro GUI, copy the accepted change back into
   `design.json` and rebuild. Do not keep both sides changing independently.
+- Run `just lint-js` when you edit scripts. It runs Bun `1.5+` strict lint with
+  `bunfig.toml` and excludes the pinned `vendor/` snapshot; `just check` includes
+  it.
 - Run `just check` after every design change. Run `just client-check` when you
   need to exercise the native client path.
 - Update both English and Chinese documentation in the same change, then run

@@ -4,23 +4,26 @@
 
 | Path | Purpose |
 | --- | --- |
-| `design.json` | Design source for declarative projects: parts, nets, rules, schematic and PCB coordinates, copper tracks |
-| `justfile` | Top-level entry point for validation, builds, adoption, native checks, review, and opening the project |
+| `design.json` | Design source for declarative projects: parts, nets, rules, coordinates, tracks, and optional embedded symbol and footprint documents under `libraries` |
+| `justfile` | Top-level entry point for linting, validation, builds, adoption, native checks, review, and opening the project |
+| `bunfig.toml` | Bun linter configuration: strict correctness, suspicious, and performance rules, with the pinned `vendor/` snapshot excluded |
 | `.githooks/pre-commit` | Optional offline hook; `just hooks-install` makes Git run `just check` before commits |
 | `hardware/example-env-sensor/`, `hardware/example-env-sensor.lock.json` | Generated `.eprj3` folder project and source lock for the 30-part environmental sensor sample |
 | `scripts/project-lock.js` | Hash `design.json` and the generated project, write the sidecar lock, and fail when either changes without a rebuild |
-| `scripts/lib/project-build.js` | Run the official build, `padcheck`, and optional strict layout and DRC gates in temporary storage |
-| `scripts/build-project.js`, `scripts/lib/project-publish.js` | Run the official build and `padcheck` in temporary storage, generate the project lock, normalize file modes, and publish both after success |
-| `scripts/import-project.js`, `scripts/lib/project-model.js` | Inspect, extract, verify, and adopt existing `.eprj3` projects; fail closed when features cannot be represented in `design.json` |
-| `scripts/test-import.js` | Offline self-test for sample projection and unsupported-feature rejection |
+| `scripts/build-project.js` | Entry point for `--geometry`, `--plan`, guarded builds, and clean rebuild verification |
+| `scripts/lib/project-build.js` | Stage embedded libraries, run the official build and metadata pass in temporary storage, run client `importChanges` for builds without `ic` parts, and apply optional strict gates |
+| `scripts/lib/easyeda-library-preload.js`, `scripts/lib/project-metadata.js` | Resolve embedded symbol and footprint documents during the official build, then restore LCSC, manufacturer, and value attributes |
+| `scripts/lib/project-publish.js` | Normalize published file modes and replace the project and lock atomically, with rollback on failure |
+| `scripts/import-project.js`, `scripts/lib/project-model.js` | Inspect, extract, verify, and adopt existing `.eprj3` projects; compare project-model and design-projection parity and fail closed when features cannot be represented |
+| `scripts/test-import.js` | Offline self-test for the active project: embedded libraries, tombstones, wire net inference, unsupported-feature rejection, and `.eprj3 -> design.json -> .eprj3 -> design.json` round-trip |
 | `scripts/review.js` | Write the official project report and verified independent netlist audit under `build/` |
 | `scripts/project-info.js` | Read `design.json` and print the project name |
 | `scripts/easyeda-cli.js` | Translate WSL paths and pass commands to the Windows EasyEDA Pro executable |
 | `scripts/lib/client-stage.js`, `scripts/client-project.js` | Find and print a Windows-visible staging location, then copy the project there |
-| `scripts/eda-pcb-drc.js`, `scripts/assert-pcb-drc.js` | Run native PCB DRC inside the client and fail on reported errors |
+| `scripts/eda-pcb-drc.cjs`, `scripts/assert-pcb-drc.js` | Run native PCB DRC inside the client and fail on reported errors; `.cjs` holds the client async command body |
 | `scripts/check-docs.js` | Validate English/Chinese documentation structure, links, README index, and recipe references |
 | `vendor/easyeda-eprj3-skill/` | Pinned official skill `2.2.13` (MIT); `UPSTREAM.md` records the source |
-| `.github/workflows/ci.yml` | Hosted Ubuntu CI for pinned Bun/just and `just check` |
+| `.github/workflows/ci.yml` | Hosted Ubuntu CI for pinned Bun `1.5.0` / `just` `1.59.0` and `just check` |
 | `.github/workflows/client-check.yml` | Manual self-hosted EasyEDA Pro checks, clean rebuild, and review artifacts |
 | `.github/dependabot.yml` | Weekly GitHub Actions update checks |
 | `.github/actionlint.yaml` | Declares the custom `easyeda-pro` runner label |

@@ -20,10 +20,14 @@ function toPosix(value) {
 
 function collectMarkdown(dir) {
   const found = [];
-  if (!existsSync(dir)) return found;
+  if (!existsSync(dir)) {
+    return found;
+  }
 
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith(".")) continue;
+    if (entry.name.startsWith(".")) {
+      continue;
+    }
     const absolute = join(dir, entry.name);
     if (entry.isDirectory()) {
       found.push(...collectMarkdown(absolute));
@@ -37,14 +41,14 @@ function collectMarkdown(dir) {
 
 function parseMarkdown(file) {
   const text = read(file);
-  const lines = text.split(/\r?\n/);
+  const lines = text.split(/\r?\n/u);
   const headings = [];
   const codeFences = [];
   const links = [];
   let openFence = null;
 
   for (const line of lines) {
-    const fence = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+    const fence = line.match(/^\s*(`{3,}|~{3,})(.*)$/u);
     if (fence) {
       const marker = fence[1];
       if (!openFence) {
@@ -59,26 +63,36 @@ function parseMarkdown(file) {
       continue;
     }
 
-    if (openFence) continue;
+    if (openFence) {
+      continue;
+    }
 
-    const heading = line.match(/^(#{1,6})\s+/);
-    if (heading) headings.push(heading[1].length);
+    const heading = line.match(/^(#{1,6})\s+/u);
+    if (heading) {
+      headings.push(heading[1].length);
+    }
 
-    const linkPattern = /\]\(([^)\n]+)\)/g;
+    const linkPattern = /\]\(([^)\n]+)\)/gu;
     let match;
     while ((match = linkPattern.exec(line)) !== null) {
       let target = match[1].trim();
       if (target.startsWith("<")) {
         const end = target.indexOf(">");
-        if (end !== -1) target = target.slice(1, end);
+        if (end !== -1) {
+          target = target.slice(1, end);
+        }
       } else {
-        target = target.split(/\s+/)[0];
+        target = target.split(/\s+/u)[0];
       }
-      if (target) links.push(target);
+      if (target) {
+        links.push(target);
+      }
     }
   }
 
-  if (openFence) fail(`${file}: unclosed fenced code block`);
+  if (openFence) {
+    fail(`${file}: unclosed fenced code block`);
+  }
   return { text, headings, codeFences, links };
 }
 
@@ -90,24 +104,30 @@ function sameArray(left, right) {
 }
 
 function normalizeTarget(target) {
-  if (/^(?:https?:|mailto:|tel:)/i.test(target)) return target;
-  if (target.startsWith("#")) return "#in-page";
-  const pathPart = target.split(/[?#]/)[0];
-  return pathPart.replace(/\.zh\.md$/i, ".md");
+  if (/^(?:https?:|mailto:|tel:)/iu.test(target)) {
+    return target;
+  }
+  if (target.startsWith("#")) {
+    return "#in-page";
+  }
+  const pathPart = target.split(/[?#]/u)[0];
+  return pathPart.replace(/\.zh\.md$/iu, ".md");
 }
 
 function validateLocalLinks(file, links) {
   const base = dirname(join(root, file));
   for (const target of links) {
     if (
-      /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target) ||
+      /^(?:[a-z][a-z0-9+.-]*:|\/\/)/iu.test(target) ||
       target.startsWith("#")
     ) {
       continue;
     }
 
-    const clean = target.split(/[?#]/)[0];
-    if (!clean) continue;
+    const clean = target.split(/[?#]/u)[0];
+    if (!clean) {
+      continue;
+    }
 
     let decoded = clean;
     try {
@@ -122,22 +142,22 @@ function validateLocalLinks(file, links) {
   }
 }
 
-function validateH1(file, parsed) {
-  const h1Count = parsed.headings.filter((level) => level === 1).length;
-  if (h1Count !== 1 || parsed.headings[0] !== 1) {
+function validateH1(file, doc) {
+  const h1Count = doc.headings.filter((level) => level === 1).length;
+  if (h1Count !== 1 || doc.headings[0] !== 1) {
     fail(`${file}: expected one leading H1 heading`);
   }
 }
 
 function hasExactLine(text, expected) {
-  return text
-    .split(/\r?\n/)
-    .some((line) => line.trim() === expected);
+  return text.split(/\r?\n/u).some((line) => line.trim() === expected);
 }
 
 const parsedCache = new Map();
 function parsed(file) {
-  if (!parsedCache.has(file)) parsedCache.set(file, parseMarkdown(file));
+  if (!parsedCache.has(file)) {
+    parsedCache.set(file, parseMarkdown(file));
+  }
   return parsedCache.get(file);
 }
 
@@ -177,7 +197,9 @@ const readmePresent = [readmeEn, readmeZh].filter((file) =>
   existsSync(join(root, file)),
 );
 for (const file of [readmeEn, readmeZh]) {
-  if (!existsSync(join(root, file))) fail(`${file}: file is missing`);
+  if (!existsSync(join(root, file))) {
+    fail(`${file}: file is missing`);
+  }
 }
 
 if (readmePresent.length === 2) {
@@ -190,13 +212,13 @@ if (readmePresent.length === 2) {
   }
 }
 
-const docsFiles = collectMarkdown(join(root, "docs")).sort();
+const docsFiles = collectMarkdown(join(root, "docs")).toSorted();
 const docsSet = new Set(docsFiles);
 const englishDocs = docsFiles.filter((file) => !file.endsWith(".zh.md"));
 const chineseDocs = docsFiles.filter((file) => file.endsWith(".zh.md"));
 
 for (const englishFile of englishDocs) {
-  const chineseFile = englishFile.replace(/\.md$/, ".zh.md");
+  const chineseFile = englishFile.replace(/\.md$/u, ".zh.md");
   if (!docsSet.has(chineseFile)) {
     fail(`${englishFile}: missing Chinese mirror ${chineseFile}`);
     continue;
@@ -217,7 +239,7 @@ for (const englishFile of englishDocs) {
 }
 
 for (const chineseFile of chineseDocs) {
-  const englishFile = chineseFile.replace(/\.zh\.md$/, ".md");
+  const englishFile = chineseFile.replace(/\.zh\.md$/u, ".md");
   if (!docsSet.has(englishFile)) {
     fail(`${chineseFile}: missing English source ${englishFile}`);
   }
@@ -227,7 +249,7 @@ if (readmePresent.length === 2) {
   const readmeEnText = parsed(readmeEn).text;
   const readmeZhText = parsed(readmeZh).text;
   for (const englishFile of englishDocs) {
-    const chineseFile = englishFile.replace(/\.md$/, ".zh.md");
+    const chineseFile = englishFile.replace(/\.md$/u, ".zh.md");
     if (!readmeEnText.includes(`](${englishFile})`)) {
       fail(`${readmeEn}: missing documentation index link to ${englishFile}`);
     }
@@ -237,15 +259,15 @@ if (readmePresent.length === 2) {
   }
 }
 
-if (!existsSync(join(root, "justfile"))) {
-  fail("justfile: file is missing");
-} else {
+if (existsSync(join(root, "justfile"))) {
   const recipes = new Set();
-  for (const line of read("justfile").split(/\r?\n/)) {
+  for (const line of read("justfile").split(/\r?\n/u)) {
     const match = line.match(
-      /^([a-zA-Z_][a-zA-Z0-9_-]*)(?:[ \t]+[^:]*)?:(?!=)/,
+      /^([a-zA-Z_][a-zA-Z0-9_-]*)(?:[ \t]+[^:]*)?:(?!=)/u,
     );
-    if (match) recipes.add(match[1]);
+    if (match) {
+      recipes.add(match[1]);
+    }
   }
 
   const filesToScan = [
@@ -253,18 +275,22 @@ if (!existsSync(join(root, "justfile"))) {
     ...docsFiles.filter((file) => existsSync(join(root, file))),
   ];
   for (const file of filesToScan) {
-    const matches = parsed(file).text.matchAll(/`just ([a-z][a-z0-9-]*)/g);
+    const matches = parsed(file).text.matchAll(/`just ([a-z][a-z0-9-]*)/gu);
     for (const match of matches) {
       if (!recipes.has(match[1])) {
         fail(`${file}: cites unknown just recipe "${match[1]}"`);
       }
     }
   }
+} else {
+  fail("justfile: file is missing");
 }
 
 if (errors.length > 0) {
   console.error(`Documentation check failed with ${errors.length} issue(s):`);
-  for (const error of errors) console.error(`  - ${error}`);
+  for (const error of errors) {
+    console.error(`  - ${error}`);
+  }
   process.exit(1);
 }
 

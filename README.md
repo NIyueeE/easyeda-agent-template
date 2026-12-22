@@ -1,6 +1,6 @@
 # easyeda-agent-template
 
-> An EasyEDA Pro hardware template with a declarative design source, official offline checks, reproducible `.eprj3` generation, and a 30-part sample board.
+> An EasyEDA Pro hardware template with a declarative design source, guarded import, official checks, reproducible `.eprj3` generation, and a 30-part sample board.
 
 [![Offline CI](https://github.com/NIYueeE/easyeda-agent-template/actions/workflows/ci.yml/badge.svg)](https://github.com/NIYueeE/easyeda-agent-template/actions/workflows/ci.yml)
 
@@ -8,10 +8,13 @@
 
 This template keeps a circuit definition in `design.json`, builds a Git-friendly
 `.eprj3` folder project with the vendored official `easyeda-eprj3-skill`, and runs
-project JavaScript through Bun. The root `justfile` is the entry point for
-validation, review reports, client checks, and opening the project.
-An existing `.eprj3` project can also be inspected and adopted through the
-guarded import flow when it fits the supported schema.
+project JavaScript through Bun. The root `justfile` handles validation, script
+linting, review reports, client checks, and opening the project.
+
+Existing `.eprj3` projects can enter the declarative workflow through a guarded
+import. The importer preserves embedded symbol and footprint documents, rebuilds
+the project, and requires project-model and design-projection parity before
+adoption.
 
 The included `example-env-sensor` project is a USB-C powered ESP32-C3 board with
 two schematic sheets, four PCB layers, an AMS1117-3.3 regulator, an SHT31 I2C
@@ -27,17 +30,24 @@ headers.
 ## Features
 
 - `design.json` defines the circuit, constraints, placement, and copper tracks.
-  Generated files live under `hardware/<design.name>/`.
+  Imported or custom parts use embedded `symbolDoc` and `footprintDoc` entries
+  under `design.json.libraries`. Generated files live under
+  `hardware/<design.name>/`.
 - The sample project has 30 parts, two schematic sheets, 315 copper segments,
   70 vias, and a 2600 × 1600 mil four-layer outline.
 - The official `easyeda-eprj3-skill` `2.2.13` is pinned under `vendor/`.
+- Bun's built-in linter checks every project-maintained JavaScript file with
+  zero warnings allowed. `just check` runs it as `just lint-js`.
 - Offline gates cover format, design-to-project lock integrity, intent, ERC,
-  schematic layout, copper DRC, netlists, and pad geometry.
+  schematic layout, copper DRC, netlists, pad geometry, and importer round-trip
+  checks.
 - EasyEDA Pro commands cover native schematic DRC, PCB DRC, netlist export,
   clean rebuild verification, and interactive opening.
 - Existing `.eprj3` projects can be inspected and, when fully representable,
   extracted and adopted into `design.json` after a semantic rebuild check.
-  Unsupported features are reported instead of dropped.
+  The importer ignores empty client tombstones, recovers wire nets from
+  connectivity when the saved `NET` value is empty, and blocks unsupported
+  features instead of dropping them.
 - `just review` writes the official project report and independent netlist audit
   package under `build/`. A successful client build publishes the new project
   and its source lock after every build check passes.
@@ -49,7 +59,7 @@ headers.
 
 ## Requirements
 
-- Bun `1.3+` (CI pins `1.3.14`)
+- Bun `1.5+` (CI pins `1.5.0`)
 - `just` `1.59+` (CI pins `1.59.0`)
 - Git
 - EasyEDA Pro desktop client `4.1.94+` for native checks (verified with `4.1.128`)
@@ -66,6 +76,7 @@ headers.
 
 ```bash
 just hooks-install
+just lint-js
 just geometry
 just plan
 just build
@@ -75,21 +86,25 @@ just client-check
 just verify
 ```
 
-`just check` needs no desktop client and covers documentation plus every offline
-EasyEDA gate. The `build`, `verify`, and `client-*` recipes need a running EasyEDA
-Pro client and access to the system library. The current bridge was verified in WSL
-with Windows EasyEDA Pro. Native Linux, macOS, or Windows setups may need changes
-in `scripts/easyeda-cli.js`.
+`just check` needs no desktop client and covers script lint, documentation,
+every offline EasyEDA gate, and the importer round-trip self-test. The `build`,
+`verify`, and `client-*` recipes need a running EasyEDA Pro client. Builds without
+`ic` parts run a client `importChanges` pass after offline emission, then restore
+authored placements and keep existing tracks and vias. The current bridge was
+verified in WSL with Windows EasyEDA Pro. Native Linux, macOS, or Windows setups
+may need changes in `scripts/easyeda-cli.js`.
 
 To bring an existing EasyEDA project into this workflow, start with
 `just inspect-project <path>` and follow the [adoption guide](docs/adopting-projects.md).
 
 ## Design rules
 
-- In declarative mode, keep `design.json` as the only design source. `.esch2`,
-  `.epcb2`, and `.eprj3` files are generated output. If a project contains
-  features that cannot be represented, keep its `.eprj3` project as the native
-  source.
+- In declarative mode, keep `design.json` as the design source. `.esch2`,
+  `.epcb2`, and `.eprj3` files are generated output. For new boards, prefer
+  `ic` + `lcsc` so EasyEDA Pro resolves the official library device. Imported
+  projects keep embedded `symbolDoc` and `footprintDoc` records under
+  `design.json.libraries`; resolving those parts by LCSC alone can change pin
+  geometry when the system library changes.
 - End schematic wires at exact pin connection points and PCB tracks at real pad
   centers. `just geometry` reports both.
 - Run `just sync-check` after editing `design.json`. It verifies a SHA-256 lock
@@ -98,8 +113,10 @@ To bring an existing EasyEDA project into this workflow, start with
   check.
 - Keep `.eprj3`, `.esch2`, and `.epcb2` files as one record per line with LF
   endings. Prettier and generic JSON formatters break this layout.
-- Let EasyEDA Pro import the schematic into the PCB. Offline preset generation can
-  match the netlist while the client still shows `Import Changes: Netlist Error`.
+- Let EasyEDA Pro import the schematic into the PCB. System-library builds do this
+  for `ic` parts, and offline-emitted builds run the same import pass when no `ic`
+  parts are present. Skipping it can leave `Import Changes: Netlist Error` in
+  native DRC even when the netlists match.
 - `just drc` passes `design.json` to the official DRC so declared track widths,
   clearance, and NC pins are used instead of the tool's fallback defaults.
 - The sample routes `GND` as a track tree on layer four and leaves out a copper

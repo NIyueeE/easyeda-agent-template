@@ -17,13 +17,13 @@ function readDesignName(designFile) {
     throw new Error("design.json must define a non-empty name");
   }
   if (
-    design.board
-    && design.meta?.layers !== undefined
-    && Number(design.meta.layers) !== Number(design.board.layers)
+    design.board &&
+    design.meta?.layers !== undefined &&
+    Number(design.meta.layers) !== Number(design.board.layers)
   ) {
     throw new Error(
-      `meta.layers "${design.meta.layers}" does not match `
-      + `board.layers "${design.board.layers}"`,
+      `meta.layers "${design.meta.layers}" does not match ` +
+        `board.layers "${design.board.layers}"`,
     );
   }
   return name;
@@ -32,10 +32,14 @@ function readDesignName(designFile) {
 function collectFiles(dir) {
   const files = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith(".") || entry.name === "Thumbs.db") continue;
+    if (entry.name.startsWith(".") || entry.name === "Thumbs.db") {
+      continue;
+    }
     const path = join(dir, entry.name);
     if (entry.isSymbolicLink()) {
-      throw new Error(`symbolic links are not supported in the generated project: ${path}`);
+      throw new Error(
+        `symbolic links are not supported in the generated project: ${path}`,
+      );
     }
     if (entry.isDirectory()) {
       files.push(...collectFiles(path));
@@ -56,13 +60,9 @@ function digestProject(projectDir) {
       path,
       relativePath: relative(projectDir, path).split(sep).join("/"),
     }))
-    .sort((left, right) => (
-      left.relativePath < right.relativePath
-        ? -1
-        : left.relativePath > right.relativePath
-          ? 1
-          : 0
-    ))
+    .toSorted((left, right) =>
+      left.relativePath.localeCompare(right.relativePath),
+    )
     .map(({ path, relativePath }) => {
       const data = readFileSync(path);
       return {
@@ -114,9 +114,7 @@ export function verifyProjectLock(root, designFile) {
   const designDigest = sha256(readFileSync(designFile));
   const project = digestProject(projectDir);
 
-  if (!existsSync(lockFile)) {
-    issues.push(`lock file not found: ${lockFile}`);
-  } else {
+  if (existsSync(lockFile)) {
     let lock = null;
     try {
       lock = JSON.parse(readFileSync(lockFile, "utf8"));
@@ -132,12 +130,14 @@ export function verifyProjectLock(root, designFile) {
         issues.push("design.json changed since the last build");
       }
       if (
-        lock.project?.digest !== project.digest
-        || Number(lock.project?.files) !== project.files
+        lock.project?.digest !== project.digest ||
+        Number(lock.project?.files) !== project.files
       ) {
         issues.push("generated project files changed since the last build");
       }
     }
+  } else {
+    issues.push(`lock file not found: ${lockFile}`);
   }
 
   return {
@@ -158,13 +158,15 @@ if (import.meta.main) {
     const result = verifyProjectLock(root, designFile);
     if (!result.ok) {
       console.error(`Design sync check failed for hardware/${result.name}:`);
-      for (const issue of result.issues) console.error(`  - ${issue}`);
+      for (const issue of result.issues) {
+        console.error(`  - ${issue}`);
+      }
       console.error("Run `just build` to regenerate the project and its lock.");
       process.exit(1);
     }
     console.log(
-      `Design sync check passed: design.json matches hardware/${result.name} `
-      + `(${result.files} files).`,
+      `Design sync check passed: design.json matches hardware/${result.name} ` +
+        `(${result.files} files).`,
     );
   } catch (error) {
     console.error(`Design sync check failed: ${error.message}`);

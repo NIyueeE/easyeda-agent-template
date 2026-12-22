@@ -2,7 +2,7 @@
 
 > English | [简体中文](github-actions.zh.md)
 
-The workflow split was reviewed on 2026-12-22.
+The workflow split was reviewed on 2026-12-23.
 
 ## Available actions
 
@@ -13,17 +13,18 @@ local or on self-hosted runners. This template follows the same split.
 
 ## Hosted offline CI
 
-[`ci.yml`](../.github/workflows/ci.yml) installs fixed versions of Bun and `just`
+[`ci.yml`](../.github/workflows/ci.yml) installs Bun `1.5.0` and `just` `1.59.0`
 on Ubuntu, then runs:
 
 ```bash
 just check
 ```
 
-`just check` includes `just docs-check` and every offline EasyEDA gate. The job
-does not contact EasyEDA Pro, download device libraries, or open a desktop session.
-The lock check confirms that the committed `.eprj3` project was generated from the
-current `design.json`. The job can serve as a required push or pull request check.
+`just check` includes Bun's strict JavaScript lint, `just docs-check`, every
+offline EasyEDA gate, and the importer self-test. The job does not contact EasyEDA
+Pro, download device libraries, or open a desktop session. The lock check confirms
+that the committed `.eprj3` project was generated from the current `design.json`.
+The job can serve as a required push or pull request check.
 
 After `just check`, the workflow runs `just review` and uploads a `design-review`
 artifact containing `build/project-report.md` and `build/netlist-audit.json`. A
@@ -52,16 +53,16 @@ The runner needs a Linux or WSL environment with:
 
 - a running EasyEDA Pro desktop client `4.1.94+`;
 - a connected local bridge with external interaction enabled;
-- Bun `1.3+` and `just`;
+- Bun `1.5+` and `just`;
 - access to `/mnt/c`, Windows Interop, and the project workspace;
 - an optional repository variable `LCEDA_PRO_CLI` that points to the real client
   executable.
 
 The job runs `just client-check`, `just verify`, and `just review`. Each run executes
-native client checks, a clean rebuild in temporary storage, all offline checks, and
-review generation. It uploads a `client-review` artifact with the project report
-and netlist audit. The final step checks that the workflow left the working tree
-clean.
+native client checks, a clean rebuild in temporary storage, all offline checks
+including JavaScript lint, and review generation. It uploads a `client-review`
+artifact with the project report and netlist audit. The final step checks that the
+workflow left the working tree clean.
 
 The custom `easyeda-pro` label is declared in
 [`actionlint.yaml`](../.github/actionlint.yaml). Both workflows pass actionlint

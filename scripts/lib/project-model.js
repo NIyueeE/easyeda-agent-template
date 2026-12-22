@@ -1,5 +1,14 @@
 import { createRequire } from "node:module";
-import { existsSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
 /**
@@ -8,21 +17,18 @@ import { basename, dirname, join, resolve } from "node:path";
  */
 const require = createRequire(import.meta.url);
 const E = require("../../vendor/easyeda-eprj3-skill/scripts/lib/eprj3.js");
-const { docsOf } = require(
-  "../../vendor/easyeda-eprj3-skill/scripts/lib/checks.js",
-);
-const Netlist = require(
-  "../../vendor/easyeda-eprj3-skill/scripts/lib/netlist.js",
-);
-const DRC = require(
-  "../../vendor/easyeda-eprj3-skill/scripts/lib/drc.js",
-);
-const PcbPreamble = require(
-  "../../vendor/easyeda-eprj3-skill/scripts/lib/pcb-preamble.js",
-);
+const {
+  docsOf,
+  runValidate,
+} = require("../../vendor/easyeda-eprj3-skill/scripts/lib/checks.js");
+const Netlist = require("../../vendor/easyeda-eprj3-skill/scripts/lib/netlist.js");
+const DRC = require("../../vendor/easyeda-eprj3-skill/scripts/lib/drc.js");
+const Geom = require("../../vendor/easyeda-eprj3-skill/scripts/lib/geom.js");
+const PcbPreamble = require("../../vendor/easyeda-eprj3-skill/scripts/lib/pcb-preamble.js");
 
 const SCH_RECORD_TYPES = new Set([
   "META",
+  "CANVAS",
   "ATTR",
   "COMPONENT",
   "RECT",
@@ -73,10 +79,7 @@ const DEFAULT_NATIVE_RULES = (() => {
   const rules = new Map();
   for (const line of lines) {
     const record = E.parseRecord(line);
-    if (
-      record
-      && (record.type === "RULE" || record.type === "RULE_TEMPLATE")
-    ) {
+    if (record && (record.type === "RULE" || record.type === "RULE_TEMPLATE")) {
       rules.set(record.id, JSON.stringify(record.body));
     }
   }
@@ -85,25 +88,31 @@ const DEFAULT_NATIVE_RULES = (() => {
 
 function round(value, digits = 3) {
   const number = Number(value);
-  if (!Number.isFinite(number)) return number;
+  if (!Number.isFinite(number)) {
+    return number;
+  }
   const factor = 10 ** digits;
   return Math.round(number * factor) / factor;
 }
 
 function normalizeAngle(value) {
-  return round(((Number(value) || 0) % 360 + 360) % 360);
+  return round((((Number(value) || 0) % 360) + 360) % 360);
 }
 
 function nearly(left, right, tolerance = 0.01) {
   return Math.abs(Number(left) - Number(right)) <= tolerance;
 }
 
-function addIssue(issues, code, message, details = undefined) {
-  issues.push(details === undefined ? { code, message } : { code, message, details });
+function addIssue(issues, code, message, details) {
+  issues.push(
+    details === undefined ? { code, message } : { code, message, details },
+  );
 }
 
-function issueOnce(issues, code, message, details = undefined) {
-  if (issues.some((item) => item.code === code && item.message === message)) return;
+function issueOnce(issues, code, message, details) {
+  if (issues.some((item) => item.code === code && item.message === message)) {
+    return;
+  }
   addIssue(issues, code, message, details);
 }
 
@@ -111,30 +120,112 @@ function metaOf(doc) {
   return doc.records.find((record) => record.type === "META")?.body ?? {};
 }
 
+function hasRecordBody(line) {
+  const separator = line.indexOf("||");
+  if (separator < 0) {
+    return false;
+  }
+  const body = line
+    .slice(separator + 2)
+    .replace(/\|+\s*$/u, "")
+    .trim();
+  return body.length > 0;
+}
+
 function readDocs(file) {
   try {
     const docs = docsOf(file);
     let badLines = 0;
+    let tombstones = 0;
     const parsed = docs.map((doc) => {
       const records = [];
       for (const line of doc.lines.slice(1)) {
         const record = E.parseRecord(line);
-        if (record) records.push(record);
-        else badLines += 1;
+        if (!record) {
+          badLines += 1;
+          continue;
+        }
+        if (!hasRecordBody(line)) {
+          tombstones += 1;
+          continue;
+        }
+        records.push(record);
       }
-      return { ...doc, records };
+      return Object.assign({}, doc, { records });
     });
-    return { docs: parsed, badLines };
+    return { docs: parsed, badLines, tombstones };
   } catch (error) {
-    return { docs: [], badLines: 0, error: error.message };
+    return {
+      docs: [],
+      badLines: 0,
+      tombstones: 0,
+      error: error.message,
+    };
   }
+}
+
+function withCleanContainer(sourceFile, extension, callback) {
+  const lines = readFileSync(sourceFile, "utf8").split(/\r?\n/u);
+  let stripped = false;
+  const kept = [];
+  for (const line of lines) {
+    if (line.trim() && !hasRecordBody(line)) {
+      stripped = true;
+      continue;
+    }
+    kept.push(line);
+  }
+  if (!stripped) {
+    return callback(sourceFile);
+  }
+
+  const tempDir = mkdtempSync(join(tmpdir(), "easyeda-import-"));
+  const cleanFile = join(tempDir, `clean.${extension}`);
+  try {
+    writeFileSync(cleanFile, `${kept.join("\n")}\n`, "utf8");
+    return callback(cleanFile);
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+export function summarizeIssues(issues, exampleLimit = 5) {
+  const groups = new Map();
+  for (const issue of issues) {
+    if (!groups.has(issue.code)) {
+      groups.set(issue.code, {
+        code: issue.code,
+        count: 0,
+        examples: [],
+      });
+    }
+    const group = groups.get(issue.code);
+    group.count += 1;
+    if (
+      group.examples.length < exampleLimit &&
+      !group.examples.includes(issue.message)
+    ) {
+      group.examples.push(issue.message);
+    }
+  }
+  for (const group of groups.values()) {
+    group.omitted = Math.max(0, group.count - group.examples.length);
+  }
+  return [...groups.values()].toSorted(
+    (left, right) =>
+      right.count - left.count || left.code.localeCompare(right.code),
+  );
 }
 
 function attrsByParent(records) {
   const map = new Map();
   for (const record of records) {
-    if (record.type !== "ATTR" || !record.body?.parentId) continue;
-    if (!map.has(record.body.parentId)) map.set(record.body.parentId, []);
+    if (record.type !== "ATTR" || !record.body?.parentId) {
+      continue;
+    }
+    if (!map.has(record.body.parentId)) {
+      map.set(record.body.parentId, []);
+    }
     map.get(record.body.parentId).push(record);
   }
   return map;
@@ -149,60 +240,84 @@ function segmentKey(net, layer, width, x1, y1, x2, y2) {
   const a = [round(x1), round(y1)];
   const b = [round(x2), round(y2)];
   const [start, end] = JSON.stringify(a) <= JSON.stringify(b) ? [a, b] : [b, a];
-  return JSON.stringify([String(net ?? ""), Number(layer) || 0, round(width), start, end]);
+  return JSON.stringify([
+    String(net ?? ""),
+    Number(layer) || 0,
+    round(width),
+    start,
+    end,
+  ]);
 }
 
 function multisetDiff(expected, actual) {
   const counts = new Map();
-  for (const value of expected) counts.set(value, (counts.get(value) ?? 0) + 1);
-  for (const value of actual) counts.set(value, (counts.get(value) ?? 0) - 1);
+  for (const value of expected) {
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  for (const value of actual) {
+    counts.set(value, (counts.get(value) ?? 0) - 1);
+  }
   return {
     missing: [...counts]
       .filter(([, count]) => count > 0)
-      .flatMap(([key, count]) => Array(count).fill(key)),
+      .flatMap(([key, count]) => Array.from({ length: count }, () => key)),
     extra: [...counts]
       .filter(([, count]) => count < 0)
-      .flatMap(([key, count]) => Array(-count).fill(key)),
+      .flatMap(([key, count]) => Array.from({ length: -count }, () => key)),
   };
 }
 
 function sortObjectEntries(object) {
   return Object.fromEntries(
-    Object.entries(object).sort(([left], [right]) => left.localeCompare(right)),
+    Object.entries(object).toSorted(([left], [right]) =>
+      left.localeCompare(right),
+    ),
   );
 }
 
 function findTextAt(texts, used, x, y, fontSize) {
   return texts.find((text) => {
-    if (used.has(text.id)) return false;
+    if (used.has(text.id)) {
+      return false;
+    }
     const body = text.body || {};
     return (
-      nearly(body.x, x)
-      && nearly(body.y, y)
-      && nearly(body.fontSize, fontSize)
+      nearly(body.x, x) && nearly(body.y, y) && nearly(body.fontSize, fontSize)
     );
   });
 }
 
 function portKind(meta) {
   const title = String(meta?.title ?? "").toUpperCase();
-  if (title.includes("PORT_IN") || title.endsWith("_IN")) return "IN";
-  if (title.includes("PORT_OUT") || title.endsWith("_OUT")) return "OUT";
-  if (title.includes("PORT_BI") || title.endsWith("_BI")) return "BI";
+  if (title.includes("PORT_IN") || title.endsWith("_IN")) {
+    return "IN";
+  }
+  if (title.includes("PORT_OUT") || title.endsWith("_OUT")) {
+    return "OUT";
+  }
+  if (title.includes("PORT_BI") || title.endsWith("_BI")) {
+    return "BI";
+  }
   return null;
 }
 
 function powerKind(meta) {
-  const title = String(meta?.title ?? "");
-  return /ground/i.test(title) ? "down" : "up";
+  const title = String(meta?.title ?? "").toUpperCase();
+  if (/GROUND|VSS|GND/iu.test(title)) {
+    return "down";
+  }
+  if (/(?:^|[_-])0V(?:[_-]|$)/u.test(title)) {
+    return "down";
+  }
+  return "up";
 }
 
 function partValue(ref, attrs, deviceAttrs) {
   const explicit = attrValue(attrs, "Value");
-  if (explicit !== null && explicit !== undefined && String(explicit).trim()) {
+  if (explicit !== null && String(explicit).trim()) {
     return String(explicit).trim();
   }
-  if (/^[RCL]\d+/i.test(ref)) {
+  if (/^[RCL]\d+/iu.test(ref)) {
     const value = deviceAttrs?.Value;
     if (value !== null && value !== undefined && String(value).trim()) {
       return String(value).trim();
@@ -211,10 +326,105 @@ function partValue(ref, attrs, deviceAttrs) {
   return null;
 }
 
+function liveDocLines(doc) {
+  return doc.lines.filter((line, index) => index === 0 || hasRecordBody(line));
+}
+
+function libraryName(prefix, uuid) {
+  const safe = String(uuid ?? "").replaceAll(/[^A-Za-z0-9._-]+/gu, "_");
+  return `${prefix}_${safe || "unknown"}`;
+}
+
+function symbolLibraryEntry(doc) {
+  const meta = metaOf(doc);
+  const designatorAttr = doc.records.find(
+    (record) =>
+      record.type === "ATTR" &&
+      record.body?.key === "Designator" &&
+      !record.body?.parentId,
+  );
+  const name = libraryName("imp_sym", doc.uuid);
+  return {
+    name,
+    kind: "symbol",
+    title: String(meta.title || doc.uuid),
+    designator: String(designatorAttr?.body?.value || "U?"),
+    description: String(meta.description ?? ""),
+    symbolUuid: doc.uuid,
+    symbolDoc: liveDocLines(doc),
+    placement: null,
+  };
+}
+
+function footprintLibraryEntry(doc) {
+  const meta = metaOf(doc);
+  const footprintAttr = doc.records.find(
+    (record) =>
+      record.type === "ATTR" &&
+      record.body?.key === "Footprint" &&
+      !record.body?.parentId,
+  );
+  const designatorAttr = doc.records.find(
+    (record) =>
+      record.type === "ATTR" &&
+      record.body?.key === "Designator" &&
+      !record.body?.parentId,
+  );
+  const pads = doc.records
+    .filter((record) => record.type === "PAD" && record.body)
+    .map((record) => ({
+      num: String(record.body.num),
+      elemId: record.id,
+    }));
+  const name = libraryName("imp_fp", doc.uuid);
+  return {
+    name,
+    kind: "footprint",
+    title: String(meta.title || doc.uuid),
+    designator: String(designatorAttr?.body?.value || "U?"),
+    description: String(meta.description ?? ""),
+    footprintUuid: doc.uuid,
+    footprintDoc: liveDocLines(doc),
+    footprintElems: {
+      pads,
+      attrFootprint: footprintAttr?.id ?? "e15",
+      attrDesignator: designatorAttr?.id ?? "e16",
+    },
+    attrZ: {
+      footprint: Number(footprintAttr?.body?.zIndex) || 15,
+      designator: Number(designatorAttr?.body?.zIndex) || 16,
+    },
+  };
+}
+
+function model3DFromAttrs(attrs) {
+  const uuid = String(attrs?.["3D Model"] ?? "").trim();
+  if (!uuid) {
+    return null;
+  }
+  return {
+    uuid,
+    title: String(attrs?.["3D Model Title"] ?? ""),
+    transform: String(attrs?.["3D Model Transform"] ?? ""),
+  };
+}
+
+function libraryFingerprint(entry) {
+  if (!entry || typeof entry !== "object") {
+    return "";
+  }
+  const lines =
+    entry.kind === "footprint" ? entry.footprintDoc : entry.symbolDoc;
+  const body = Array.isArray(lines) ? lines.slice(1).join("\n") : "";
+  return `${entry.kind ?? ""}:${createHash("sha256").update(body).digest("hex")}`;
+}
+
 function validateNativeRules(records, issues) {
   const seen = new Set();
   for (const record of records) {
-    if (record.type !== "RULE" && record.type !== "RULE_TEMPLATE") continue;
+    if (record.type !== "RULE" && record.type !== "RULE_TEMPLATE") {
+      continue;
+    }
     seen.add(record.id);
     const expected = DEFAULT_NATIVE_RULES.get(record.id);
     if (!expected) {
@@ -243,27 +453,249 @@ function validateNativeRules(records, issues) {
 }
 
 export function normalizeProjectDir(input) {
-  if (!input) throw new Error("project path is required");
+  if (!input) {
+    throw new Error("project path is required");
+  }
   let target = resolve(input);
   if (!existsSync(target)) {
     throw new Error(`project path does not exist: ${target}`);
   }
-  if (statSync(target).isFile()) target = dirname(target);
+  if (statSync(target).isFile()) {
+    target = dirname(target);
+  }
   return target;
 }
 
 export function safeName(value) {
   const cleaned = String(value ?? "")
     .trim()
-    .replace(/[^a-zA-Z0-9._-]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+    .replaceAll(/[^a-zA-Z0-9._-]+/gu, "_")
+    .replaceAll(/^_+|_+$/gu, "");
   return cleaned || "project";
+}
+
+function pointKey(x, y) {
+  return `${round(x)},${round(y)}`;
+}
+
+function resolveWireSegments({
+  sheetTitle,
+  records,
+  attrs,
+  netlist,
+  pinNet,
+  allowedNets,
+  unsupported,
+}) {
+  const wireRecords = records.filter((record) => record.type === "WIRE");
+  const lineRecords = records.filter((record) => record.type === "LINE");
+  const wireIds = new Set(wireRecords.map((wire) => wire.id));
+  const linesByWire = new Map();
+  const segments = [];
+
+  for (const line of lineRecords) {
+    const wireId = line.body?.lineGroup;
+    if (!wireId || !wireIds.has(wireId)) {
+      continue;
+    }
+    const body = line.body;
+    const segment = {
+      line,
+      wireId,
+      a: pointKey(body.startX, body.startY),
+      c: pointKey(body.endX, body.endY),
+    };
+    segments.push(segment);
+    const list = linesByWire.get(wireId) ?? [];
+    list.push(segment);
+    linesByWire.set(wireId, list);
+  }
+  const usedLineIds = new Set(segments.map((segment) => segment.line.id));
+  const unionFind = new Netlist.UnionFind();
+  // eslint-disable-next-line unicorn/no-array-callback-reference -- UnionFind.find resolves graph roots, not an array predicate
+  const rootOf = (value) => unionFind.find(value);
+  for (const segment of segments) {
+    unionFind.union(segment.a, segment.c);
+  }
+
+  const pinsByPoint = new Map();
+  for (const component of netlist.components) {
+    for (const pin of component.pins ?? []) {
+      const key = pointKey(pin.x, pin.y);
+      const points = pinsByPoint.get(key) ?? [];
+      points.push(key);
+      pinsByPoint.set(key, points);
+    }
+  }
+  for (const points of pinsByPoint.values()) {
+    for (let index = 1; index < points.length; index += 1) {
+      unionFind.union(points[0], points[index]);
+    }
+  }
+  for (const component of netlist.components) {
+    for (const pin of component.pins ?? []) {
+      const key = pointKey(pin.x, pin.y);
+      const touching = segments.find(
+        (segment) => segment.a === key || segment.c === key,
+      );
+      if (touching) {
+        unionFind.union(key, touching.a);
+      }
+    }
+    if (component.power) {
+      unionFind.union(
+        pointKey(component.x, component.y),
+        `net:${component.power}`,
+      );
+    }
+  }
+
+  const explicitNames = new Map();
+  const rootNames = new Map();
+  for (const wire of wireRecords) {
+    const netAttr = (attrs.get(wire.id) ?? []).find(
+      (attr) => attr.body?.key === "NET",
+    );
+    const net = String(netAttr?.body?.value ?? "").trim();
+    if (!net) {
+      continue;
+    }
+    explicitNames.set(wire.id, {
+      net,
+      label: netAttr.body?.valueVisible !== false,
+    });
+    for (const segment of linesByWire.get(wire.id) ?? []) {
+      rootNames.set(rootOf(segment.a), net);
+    }
+  }
+  for (const component of netlist.components) {
+    if (component.power) {
+      rootNames.set(
+        rootOf(pointKey(component.x, component.y)),
+        String(component.power),
+      );
+    }
+    for (const pin of component.pins ?? []) {
+      const net = pinNet.get(`${component.ref}\0${pin.num}`);
+      if (net && allowedNets.has(net)) {
+        rootNames.set(rootOf(pointKey(pin.x, pin.y)), net);
+      }
+    }
+  }
+
+  const labeledWireNames = new Map();
+  for (const record of records) {
+    if (
+      record.type !== "ATTR" ||
+      record.body?.key !== "_NETLABEL_" ||
+      !record.body?.value
+    ) {
+      continue;
+    }
+    if (!Number.isFinite(record.body.x) || !Number.isFinite(record.body.y)) {
+      continue;
+    }
+    const point = {
+      x: Number(record.body.x),
+      y: Number(record.body.y),
+    };
+    const segment = segments.find(
+      (item) =>
+        Geom.pointSegDist(point, {
+          x1: item.line.body.startX,
+          y1: item.line.body.startY,
+          x2: item.line.body.endX,
+          y2: item.line.body.endY,
+        }) < 0.01,
+    );
+    if (segment && !labeledWireNames.has(segment.wireId)) {
+      labeledWireNames.set(segment.wireId, String(record.body.value));
+    }
+  }
+
+  const resolvedByLine = new Map();
+  const inferredWireIds = new Set();
+  for (const wire of wireRecords) {
+    const wireLines = linesByWire.get(wire.id) ?? [];
+    if (wireLines.length === 0) {
+      addIssue(
+        unsupported,
+        "EMPTY_WIRE",
+        `${sheetTitle}: wire ${wire.id} has no line geometry`,
+      );
+      continue;
+    }
+    const direct =
+      explicitNames.get(wire.id)?.net ?? labeledWireNames.get(wire.id);
+    const resolved = [];
+    const names = new Set();
+    for (const segment of wireLines) {
+      const net = direct ?? rootNames.get(rootOf(segment.a));
+      if (!net) {
+        resolved.length = 0;
+        break;
+      }
+      names.add(net);
+      resolved.push({ segment, net });
+    }
+    if (resolved.length === 0) {
+      addIssue(
+        unsupported,
+        "UNNAMED_WIRE",
+        `${sheetTitle}: wire ${wire.id} has no net name`,
+      );
+      continue;
+    }
+    if (names.size > 1) {
+      addIssue(
+        unsupported,
+        "CONFLICTING_WIRE_NET",
+        `${sheetTitle}: wire ${wire.id} connects nets ${[...names].toSorted().join(", ")}`,
+      );
+      continue;
+    }
+    const label =
+      explicitNames.get(wire.id)?.label ?? labeledWireNames.has(wire.id);
+    if (!direct) {
+      inferredWireIds.add(wire.id);
+    }
+    resolved.forEach(({ segment, net }, index) => {
+      resolvedByLine.set(segment.line.id, {
+        net,
+        label: index === resolved.length - 1 ? label : false,
+      });
+    });
+  }
+
+  const resolvedSegments = [];
+  for (const line of lineRecords) {
+    const resolved = resolvedByLine.get(line.id);
+    if (!resolved) {
+      continue;
+    }
+    const body = line.body;
+    resolvedSegments.push({
+      net: resolved.net,
+      label: resolved.label,
+      x1: round(body.startX),
+      y1: round(body.startY),
+      x2: round(body.endX),
+      y2: round(body.endY),
+    });
+  }
+
+  return {
+    segments: resolvedSegments,
+    usedLineIds,
+    inferredWireCount: inferredWireIds.size,
+  };
 }
 
 function emptyAnalysis(sourceDir) {
   return {
     ok: false,
     sourceDir,
+    tombstones: 0,
     project: {
       name: basename(sourceDir),
       schematicName: null,
@@ -273,6 +705,7 @@ function emptyAnalysis(sourceDir) {
     model: {
       project: null,
       parts: [],
+      libraries: {},
       schematic: { blocks: [], frames: [], wires: [], flags: [], ports: [] },
       pcb: null,
     },
@@ -287,6 +720,7 @@ function emptyAnalysis(sourceDir) {
       tracks: 0,
       vias: 0,
       layers: 0,
+      libraries: 0,
     },
     inferred: [],
     notRecovered: [
@@ -295,8 +729,16 @@ function emptyAnalysis(sourceDir) {
       "expect",
       "parts[].polarity",
       "parts[].role",
-      "custom schematic value and name overrides",
+      "parts[].autoNC",
+      "parts[].multiUnitBase",
+      "netWidths and netClasses",
+      "frame options",
+      "pcb.review",
+      "custom schematic name overrides",
+      "power flag and net port artwork",
+      "device metadata beyond name, value, LCSC, manufacturer part, and 3D model",
     ],
+    warnings: [],
     unsupported: [],
   };
 }
@@ -312,7 +754,21 @@ export function analyzeProject(inputDir) {
   }
 
   const result = emptyAnalysis(sourceDir);
-  const { unsupported, inferred } = result;
+  const { unsupported, inferred, warnings } = result;
+
+  try {
+    const validation = runValidate(sourceDir);
+    warnings.push(...validation.warnings);
+    for (const message of validation.errors) {
+      addIssue(unsupported, "SOURCE_VALIDATION", message);
+    }
+  } catch (error) {
+    addIssue(
+      unsupported,
+      "SOURCE_VALIDATION_FAILED",
+      `official format validator failed: ${error.message}`,
+    );
+  }
 
   let project;
   try {
@@ -323,15 +779,19 @@ export function analyzeProject(inputDir) {
   }
 
   const profile = project.profile;
-  const name = String(project.index?.name || project.name || basename(sourceDir)).trim();
+  const name = String(
+    project.index?.name || project.name || basename(sourceDir),
+  ).trim();
   const schematics = Object.values(profile.schematics ?? {});
   const pcbs = Object.values(profile.pcbs ?? {});
   const boards = Object.values(profile.boards ?? {});
   const panels = Object.values(profile.panels ?? {});
   const blockSymbols = Object.values(profile.blockSymbols ?? {});
+  const simulations = Object.values(profile.simulations ?? {});
+  const simSchematics = Object.values(profile.simSchematics ?? {});
 
   result.project.name = name;
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(name)) {
     addIssue(
       unsupported,
       "UNSAFE_PROJECT_NAME",
@@ -359,6 +819,13 @@ export function analyzeProject(inputDir) {
       "panelization data is not represented in design.json",
     );
   }
+  if (simulations.length > 0 || simSchematics.length > 0) {
+    addIssue(
+      unsupported,
+      "SIMULATIONS",
+      "simulation documents and models are not represented in design.json",
+    );
+  }
   if (boards.length > 1) {
     addIssue(
       unsupported,
@@ -380,16 +847,19 @@ export function analyzeProject(inputDir) {
       `project contains ${pcbs.length} PCB documents; design.json models one`,
     );
   }
-  if (schematics.length !== 1 || pcbs.length !== 1) return result;
+  if (schematics.length !== 1 || pcbs.length !== 1) {
+    return result;
+  }
 
   const schematic = schematics[0];
   const pcb = pcbs[0];
   const sheetMetas = Object.values(profile.sheets ?? {})
     .filter((sheet) => sheet.schematic_uuid === schematic.uuid)
-    .sort((left, right) => (
-      (Number(left.zIndex) || 0) - (Number(right.zIndex) || 0)
-      || String(left.title).localeCompare(String(right.title))
-    ));
+    .toSorted(
+      (left, right) =>
+        (Number(left.zIndex) || 0) - (Number(right.zIndex) || 0) ||
+        String(left.title).localeCompare(String(right.title)),
+    );
 
   if (sheetMetas.length === 0) {
     addIssue(unsupported, "NO_SHEETS", "schematic has no sheet documents");
@@ -403,7 +873,11 @@ export function analyzeProject(inputDir) {
   }));
   const sheetNames = sheets.map((sheet) => sheet.title);
   if (new Set(sheetNames).size !== sheetNames.length) {
-    addIssue(unsupported, "DUPLICATE_SHEET", "schematic sheet titles are not unique");
+    addIssue(
+      unsupported,
+      "DUPLICATE_SHEET",
+      "schematic sheet titles are not unique",
+    );
   }
   result.project.sheetNames = sheetNames;
   result.model.project.sheetNames = sheetNames;
@@ -416,7 +890,9 @@ export function analyzeProject(inputDir) {
   const framedBlocks = [];
   const unframedBlocks = [];
   const powerMap = new Map();
+  const libraries = new Map();
   let unconnectedPins = 0;
+  let inferredWireNets = 0;
 
   for (const sheet of sheets) {
     const sheetDocs = readDocs(sheet.file);
@@ -428,7 +904,8 @@ export function analyzeProject(inputDir) {
       );
       continue;
     }
-    const { docs, badLines } = sheetDocs;
+    const { docs, badLines, tombstones } = sheetDocs;
+    result.tombstones += tombstones;
     if (badLines > 0) {
       addIssue(
         unsupported,
@@ -467,11 +944,13 @@ export function analyzeProject(inputDir) {
     }
 
     const symbolByUuid = new Map(
-      docs.filter((doc) => doc.docType === "SYMBOL")
+      docs
+        .filter((doc) => doc.docType === "SYMBOL")
         .map((doc) => [doc.uuid, doc]),
     );
     const deviceByUuid = new Map(
-      docs.filter((doc) => doc.docType === "DEVICE")
+      docs
+        .filter((doc) => doc.docType === "DEVICE")
         .map((doc) => [doc.uuid, doc]),
     );
     for (const doc of symbolByUuid.values()) {
@@ -493,18 +972,15 @@ export function analyzeProject(inputDir) {
     for (const rect of rects) {
       const body = rect.body || {};
       if (
-        ![
-          body.dotX1,
-          body.dotY1,
-          body.dotX2,
-          body.dotY2,
-        ].every(Number.isFinite)
-        || Number(body.dotX1) >= Number(body.dotX2)
-        || Number(body.dotY1) >= Number(body.dotY2)
-        || (body.rotation !== undefined && !nearly(body.rotation, 0))
-        || Number(body.radiusX || 0) !== 0
-        || Number(body.radiusY || 0) !== 0
-        || (body.fillStyle && body.fillStyle !== "NONE")
+        ![body.dotX1, body.dotY1, body.dotX2, body.dotY2].every((value) =>
+          Number.isFinite(value),
+        ) ||
+        Number(body.dotX1) >= Number(body.dotX2) ||
+        Number(body.dotY1) >= Number(body.dotY2) ||
+        (body.rotation !== undefined && !nearly(body.rotation, 0)) ||
+        Number(body.radiusX || 0) !== 0 ||
+        Number(body.radiusY || 0) !== 0 ||
+        (body.fillStyle && body.fillStyle !== "NONE")
       ) {
         addIssue(
           unsupported,
@@ -528,7 +1004,9 @@ export function analyzeProject(inputDir) {
       }
       usedTexts.add(titleText.id);
       const descText = findTextAt(texts, usedTexts, x1 + 10, y2 - 40, 9);
-      if (descText) usedTexts.add(descText.id);
+      if (descText) {
+        usedTexts.add(descText.id);
+      }
       frames.push({
         sheet,
         x1,
@@ -548,15 +1026,18 @@ export function analyzeProject(inputDir) {
         );
       }
     }
-    frames.sort((left, right) => (
-      left.x1 - right.x1
-      || left.y1 - right.y1
-      || left.title.localeCompare(right.title)
-    ));
+    const sortedFrames = frames.toSorted(
+      (left, right) =>
+        left.x1 - right.x1 ||
+        left.y1 - right.y1 ||
+        left.title.localeCompare(right.title),
+    );
 
     let netlist;
     try {
-      netlist = Netlist.sheetNetlist(sheet.file);
+      netlist = withCleanContainer(sheet.file, "esch2", (cleanFile) =>
+        Netlist.sheetNetlist(cleanFile),
+      );
     } catch (error) {
       addIssue(
         unsupported,
@@ -579,10 +1060,15 @@ export function analyzeProject(inputDir) {
         pinNet.set(key, net.name);
       }
     }
+    const allowedNets = new Set(
+      netlist.nets.filter((net) => !net.auto).map((net) => net.name),
+    );
 
     const sheetParts = [];
     let frameComponents = 0;
-    for (const component of records.filter((record) => record.type === "COMPONENT")) {
+    for (const component of records.filter(
+      (record) => record.type === "COMPONENT",
+    )) {
       const body = component.body || {};
       const ownAttrs = attrs.get(component.id) ?? [];
       const ref = attrValue(ownAttrs, "Designator");
@@ -607,22 +1093,34 @@ export function analyzeProject(inputDir) {
         const deviceDoc = deviceId ? deviceByUuid.get(deviceId) : null;
         const deviceMeta = deviceDoc ? metaOf(deviceDoc) : null;
         const deviceAttrs = deviceMeta?.attributes ?? {};
-        let ic = String(deviceMeta?.title ?? "").trim();
-        if (!ic && body.attrs?.DeviceName) {
+        const manufacturerPart = attrValue(ownAttrs, "Manufacturer Part");
+        const deviceTitle = String(deviceMeta?.title ?? "").trim();
+        let displayName = deviceTitle;
+        if (!displayName && body.attrs?.DeviceName) {
           try {
-            ic = String(JSON.parse(body.attrs.DeviceName)?.name ?? "").trim();
+            displayName = String(
+              JSON.parse(body.attrs.DeviceName)?.name ?? "",
+            ).trim();
           } catch {
-            // Keep the empty value and report the part as unsupported below.
+            displayName = "";
           }
         }
-        const lcsc = String(deviceAttrs["Supplier Part"] ?? "").trim();
-        if (!ic || !/^C\d+$/i.test(lcsc)) {
+        const lcsc = String(
+          attrValue(ownAttrs, "Supplier Part") ??
+            deviceAttrs["Supplier Part"] ??
+            "",
+        ).trim();
+        if (!symbolDoc) {
           addIssue(
             unsupported,
             "UNSUPPORTED_LIBRARY_PART",
-            `${sheet.title}: part ${ref} is not a resolved system-library device with an LCSC part number`,
+            `${sheet.title}: part ${ref} has no embedded symbol document`,
           );
           continue;
+        }
+        const symbolEntry = symbolLibraryEntry(symbolDoc);
+        if (!libraries.has(symbolEntry.name)) {
+          libraries.set(symbolEntry.name, symbolEntry);
         }
         if (partByRef.has(ref)) {
           addIssue(
@@ -648,14 +1146,25 @@ export function analyzeProject(inputDir) {
         for (const pin of netlistComponents[0].pins) {
           const pinNumber = String(pin.num);
           const net = pinNet.get(`${ref}\0${pinNumber}`);
-          if (net === undefined) unconnectedPins += 1;
+          if (net === undefined) {
+            unconnectedPins += 1;
+          }
           pins[pinNumber] = net ?? "NC";
         }
         const ownValue = partValue(ref, ownAttrs, deviceAttrs);
         const part = {
           id: String(ref),
-          ic,
+          ic:
+            String(manufacturerPart ?? "").trim() ||
+            displayName ||
+            lcsc ||
+            String(ref),
           lcsc,
+          manufacturerPart: String(manufacturerPart ?? "").trim(),
+          displayName: displayName || String(manufacturerPart ?? "").trim(),
+          deviceAttrs,
+          symbolName: symbolEntry.name,
+          footprintName: null,
           ...(ownValue ? { value: ownValue } : {}),
           pins: sortObjectEntries(pins),
           sheet: sheet.title,
@@ -669,9 +1178,9 @@ export function analyzeProject(inputDir) {
       }
 
       if (
-        !globalNet
-        && symbolDoc
-        && /^Drawing-Symbol/i.test(String(symbolMeta?.title ?? ""))
+        !globalNet &&
+        symbolDoc &&
+        /^Drawing-Symbol/iu.test(String(symbolMeta?.title ?? ""))
       ) {
         frameComponents += 1;
         continue;
@@ -731,7 +1240,7 @@ export function analyzeProject(inputDir) {
       );
     }
 
-    const frameBlocks = frames.map((frame) => ({
+    const frameBlocks = sortedFrames.map((frame) => ({
       title: frame.title,
       desc: frame.desc,
       sheetTitle: sheet.title,
@@ -743,12 +1252,13 @@ export function analyzeProject(inputDir) {
       const [px, py] = part.schPlace;
       const containing = frameBlocks
         .map((block, index) => ({ block, index }))
-        .filter(({ block }) => (
-          px >= block.frame[0]
-          && px <= block.frame[2]
-          && py >= block.frame[1]
-          && py <= block.frame[3]
-        ));
+        .filter(
+          ({ block }) =>
+            px >= block.frame[0] &&
+            px <= block.frame[2] &&
+            py >= block.frame[1] &&
+            py <= block.frame[3],
+        );
       if (containing.length > 1) {
         addIssue(
           unsupported,
@@ -782,49 +1292,25 @@ export function analyzeProject(inputDir) {
       });
     }
 
-    const wireRecords = records.filter((record) => record.type === "WIRE");
     const lineRecords = records.filter((record) => record.type === "LINE");
-    const usedLines = new Set();
-    for (const wire of wireRecords) {
-      const lines = lineRecords.filter(
-        (line) => line.body?.lineGroup === wire.id,
-      );
-      if (lines.length === 0) {
-        addIssue(
-          unsupported,
-          "EMPTY_WIRE",
-          `${sheet.title}: wire ${wire.id} has no line geometry`,
-        );
-        continue;
-      }
-      const netAttr = (attrs.get(wire.id) ?? [])
-        .find((attr) => attr.body?.key === "NET");
-      const net = String(netAttr?.body?.value ?? "").trim();
-      if (!net) {
-        addIssue(
-          unsupported,
-          "UNNAMED_WIRE",
-          `${sheet.title}: wire ${wire.id} has no net name`,
-        );
-        continue;
-      }
-      const label = netAttr ? netAttr.body?.valueVisible !== false : true;
-      lines.forEach((line, index) => {
-        usedLines.add(line.id);
-        const body = line.body || {};
-        wireSegments.push({
-          net,
-          sheet: sheet.title,
-          label: index === lines.length - 1 ? label : false,
-          x1: round(body.startX),
-          y1: round(body.startY),
-          x2: round(body.endX),
-          y2: round(body.endY),
-        });
+    const resolvedWires = resolveWireSegments({
+      sheetTitle: sheet.title,
+      records,
+      attrs,
+      netlist,
+      pinNet,
+      allowedNets,
+      unsupported,
+    });
+    inferredWireNets += resolvedWires.inferredWireCount;
+    for (const segment of resolvedWires.segments) {
+      wireSegments.push({
+        ...segment,
+        sheet: sheet.title,
       });
     }
     for (const line of lineRecords) {
-      if (!usedLines.has(line.id)) {
+      if (!resolvedWires.usedLineIds.has(line.id)) {
         addIssue(
           unsupported,
           "UNSUPPORTED_LINE",
@@ -843,6 +1329,12 @@ export function analyzeProject(inputDir) {
       detail: `${unconnectedPins} unconnected schematic pin(s) were recorded as NC`,
     });
   }
+  if (inferredWireNets > 0) {
+    inferred.push({
+      field: "sch.wires[].net",
+      detail: `${inferredWireNets} wire(s) without a saved NET value were resolved from connected power flags, ports, and named pins`,
+    });
+  }
   if (powerMap.size > 0) {
     inferred.push({
       field: "powers",
@@ -852,12 +1344,14 @@ export function analyzeProject(inputDir) {
   if (framedBlocks.length > 0 || unframedBlocks.length > 0) {
     inferred.push({
       field: "blocks",
-      detail: "functional blocks were inferred from sheet frames and part positions",
+      detail:
+        "functional blocks were inferred from sheet frames and part positions",
     });
   }
 
   const pcbFile = project.pcbFile(pcb);
   const pcbDocsResult = readDocs(pcbFile);
+  result.tombstones += pcbDocsResult.tombstones;
   if (pcbDocsResult.error) {
     addIssue(
       unsupported,
@@ -890,6 +1384,12 @@ export function analyzeProject(inputDir) {
     );
   }
 
+  const footprintDocsByUuid = new Map(
+    pcbDocsResult.docs
+      .filter((doc) => doc.docType === "FOOTPRINT")
+      .map((doc) => [doc.uuid, doc]),
+  );
+  const pcbFootprintByRef = new Map();
   let pcbModel = null;
   if (pcbMainDocs.length === 1) {
     const pcbMain = pcbMainDocs[0];
@@ -921,6 +1421,13 @@ export function analyzeProject(inputDir) {
           `${pcb.title}: PCB component ${component.id} has no designator`,
         );
         continue;
+      }
+      const footprintId =
+        attrValue(ownAttrs, "Footprint") ??
+        partByRef.get(String(ref))?.deviceAttrs?.Footprint ??
+        null;
+      if (footprintId) {
+        pcbFootprintByRef.set(String(ref), String(footprintId));
       }
       if (Number(body.layerId) !== 1) {
         addIssue(
@@ -967,10 +1474,56 @@ export function analyzeProject(inputDir) {
         );
       }
     }
+    for (const part of parts) {
+      const footprintId = pcbFootprintByRef.get(part.id);
+      if (!footprintId) {
+        if (pcbPlace[part.id]) {
+          addIssue(
+            unsupported,
+            "MISSING_FOOTPRINT_DOC",
+            `${pcb.title}: part ${part.id} has no footprint reference`,
+          );
+        }
+        continue;
+      }
+      const footprintDoc = footprintDocsByUuid.get(footprintId);
+      if (!footprintDoc) {
+        addIssue(
+          unsupported,
+          "MISSING_FOOTPRINT_DOC",
+          `${pcb.title}: part ${part.id} references missing footprint ${footprintId}`,
+        );
+        continue;
+      }
+      const candidate = footprintLibraryEntry(footprintDoc);
+      let entry = libraries.get(candidate.name);
+      if (!entry) {
+        entry = candidate;
+        libraries.set(entry.name, entry);
+      }
+      const model3D = model3DFromAttrs(part.deviceAttrs);
+      if (model3D) {
+        if (
+          entry.model3D &&
+          JSON.stringify(entry.model3D) !== JSON.stringify(model3D)
+        ) {
+          addIssue(
+            unsupported,
+            "CONFLICTING_3D_MODEL",
+            `${pcb.title}: shared footprint ${entry.title} has conflicting 3D model metadata`,
+          );
+        } else if (!entry.model3D) {
+          entry.model3D = model3D;
+        }
+      }
+      part.footprintName = entry.name;
+    }
 
     let geometry;
     try {
-      geometry = DRC.pcbGeometry(pcbFile);
+      geometry = withCleanContainer(pcbFile, "epcb2", (cleanFile) =>
+        DRC.pcbGeometry(cleanFile),
+      );
     } catch (error) {
       addIssue(
         unsupported,
@@ -1031,8 +1584,8 @@ export function analyzeProject(inputDir) {
         }
       }
       if (
-        polyRecords.length !== 1
-        || polyRecords[0]?.body?.polyType !== "BOARD_OUTLINE"
+        polyRecords.length !== 1 ||
+        polyRecords[0]?.body?.polyType !== "BOARD_OUTLINE"
       ) {
         addIssue(
           unsupported,
@@ -1041,9 +1594,9 @@ export function analyzeProject(inputDir) {
         );
       }
       if (
-        !geometry.outline
-        || !(geometry.outline.x2 > geometry.outline.x1)
-        || !(geometry.outline.y2 > geometry.outline.y1)
+        !geometry.outline ||
+        !(geometry.outline.x2 > geometry.outline.x1) ||
+        !(geometry.outline.y2 > geometry.outline.y1)
       ) {
         addIssue(
           unsupported,
@@ -1051,8 +1604,8 @@ export function analyzeProject(inputDir) {
           `${pcb.title}: board outline is missing or invalid`,
         );
       } else if (
-        !nearly(geometry.outline.x1, 0)
-        || !nearly(geometry.outline.y1, 0)
+        !nearly(geometry.outline.x1, 0) ||
+        !nearly(geometry.outline.y1, 0)
       ) {
         addIssue(
           unsupported,
@@ -1081,9 +1634,9 @@ export function analyzeProject(inputDir) {
           : [],
       );
       if (
-        outlinePoints.length !== 4
-        || pointKeys.size !== 4
-        || [...expectedKeys].some((key) => !pointKeys.has(key))
+        outlinePoints.length !== 4 ||
+        pointKeys.size !== 4 ||
+        [...expectedKeys].some((key) => !pointKeys.has(key))
       ) {
         addIssue(
           unsupported,
@@ -1093,13 +1646,14 @@ export function analyzeProject(inputDir) {
       }
 
       const layerIds = pcbRecords
-        .filter((record) => (
-          record.type === "LAYER"
-          && record.body?.use === true
-          && COPPER_LAYER_IDS.has(Number(record.body?.layerId))
-        ))
+        .filter(
+          (record) =>
+            record.type === "LAYER" &&
+            record.body?.use === true &&
+            COPPER_LAYER_IDS.has(Number(record.body?.layerId)),
+        )
         .map((record) => Number(record.body.layerId))
-        .sort((left, right) => left - right);
+        .toSorted((left, right) => left - right);
       const expectedLayers = [
         1,
         2,
@@ -1109,8 +1663,8 @@ export function analyzeProject(inputDir) {
         ),
       ];
       if (
-        layerIds.length < 2
-        || JSON.stringify(layerIds) !== JSON.stringify(expectedLayers)
+        layerIds.length < 2 ||
+        JSON.stringify(layerIds) !== JSON.stringify(expectedLayers)
       ) {
         addIssue(
           unsupported,
@@ -1161,14 +1715,16 @@ export function analyzeProject(inputDir) {
         };
       });
 
-      const observedMinWidth = tracks.length > 0
-        ? Math.min(...tracks.map((track) => Number(track.width)))
-        : null;
+      const observedMinWidth =
+        tracks.length > 0
+          ? Math.min(...tracks.map((track) => Number(track.width)))
+          : null;
       const rules = {
         clearance: DRC.DEFAULTS.clearance,
-        trackWidth: observedMinWidth === null
-          ? DRC.DEFAULTS.minTrack
-          : Math.min(DRC.DEFAULTS.minTrack, observedMinWidth),
+        trackWidth:
+          observedMinWidth === null
+            ? DRC.DEFAULTS.minTrack
+            : Math.min(DRC.DEFAULTS.minTrack, observedMinWidth),
         edgeClearance: DRC.DEFAULTS.edge,
         minDrill: DRC.DEFAULTS.minDrill,
         minRing: DRC.DEFAULTS.minRing,
@@ -1176,7 +1732,8 @@ export function analyzeProject(inputDir) {
       };
       inferred.push({
         field: "pcb.rules",
-        detail: "native EasyEDA rules are separate from design.json; official DRC defaults and the narrowest observed track width were used",
+        detail:
+          "native EasyEDA rules are separate from design.json; official DRC defaults and the narrowest observed track width were used",
       });
 
       const board = geometry.outline
@@ -1186,7 +1743,8 @@ export function analyzeProject(inputDir) {
             layers: layerIds.length,
           }
         : null;
-      const mode = tracks.length > 0 || vias.length > 0 ? "routed" : "placed-only";
+      const mode =
+        tracks.length > 0 || vias.length > 0 ? "routed" : "placed-only";
 
       pcbModel = {
         board,
@@ -1210,10 +1768,14 @@ export function analyzeProject(inputDir) {
   });
 
   for (const part of parts) {
-    if (pcbModel) part.pcbPlace = pcbModel.place[part.id] ?? null;
+    if (pcbModel) {
+      part.pcbPlace = pcbModel.place[part.id] ?? null;
+    }
   }
 
-  const sheetIndex = new Map(sheetNames.map((title, index) => [title, index + 1]));
+  const sheetIndex = new Map(
+    sheetNames.map((title, index) => [title, index + 1]),
+  );
   const blocksForDesign = allBlocks.map((block) => ({
     title: block.title,
     ...(block.desc ? { desc: block.desc } : {}),
@@ -1229,12 +1791,17 @@ export function analyzeProject(inputDir) {
     frame: block.frame ?? null,
   }));
   const place = {};
-  for (const part of parts) place[part.id] = part.schPlace;
+  for (const part of parts) {
+    place[part.id] = part.schPlace;
+  }
   const wires = wireSegments.map((wire) => ({
     net: wire.net,
     sheet: sheetIndex.get(wire.sheet),
     label: wire.label,
-    points: [[wire.x1, wire.y1], [wire.x2, wire.y2]],
+    points: [
+      [wire.x1, wire.y1],
+      [wire.x2, wire.y2],
+    ],
   }));
   const flagsForDesign = flags.map((flag) => ({
     net: flag.net,
@@ -1248,6 +1815,20 @@ export function analyzeProject(inputDir) {
     at: port.at,
     kind: port.kind,
   }));
+  const libraryEntries = Object.fromEntries(
+    [...libraries.entries()].toSorted(([left], [right]) =>
+      left.localeCompare(right),
+    ),
+  );
+  const libraryIndex = Object.fromEntries(
+    Object.entries(libraryEntries).map(([libraryId, entry]) => [
+      libraryId,
+      {
+        kind: entry.kind,
+        fingerprint: libraryFingerprint(entry),
+      },
+    ]),
+  );
 
   result.counts = {
     sheets: sheets.length,
@@ -1259,6 +1840,7 @@ export function analyzeProject(inputDir) {
     tracks: pcbModel?.tracks.length ?? 0,
     vias: pcbModel?.vias.length ?? 0,
     layers: pcbModel?.board?.layers ?? 0,
+    libraries: libraries.size,
   };
 
   result.model = {
@@ -1273,11 +1855,18 @@ export function analyzeProject(inputDir) {
       ic: part.ic,
       lcsc: part.lcsc,
       ...(part.value ? { value: part.value } : {}),
+      symbol: part.symbolName,
+      footprint: part.footprintName,
+      ...(part.displayName ? { name: part.displayName } : {}),
+      ...(part.manufacturerPart
+        ? { manufacturerPart: part.manufacturerPart }
+        : {}),
       pins: part.pins,
       sheet: part.sheet,
       schematicPlacement: part.schPlace,
       pcbPlacement: part.pcbPlace,
     })),
+    libraries: libraryIndex,
     schematic: {
       blocks: blocksForModel,
       frames,
@@ -1288,42 +1877,58 @@ export function analyzeProject(inputDir) {
     pcb: pcbModel,
   };
 
-  const design = pcbModel && pcbModel.board
-    ? {
-        name,
-        sheets: sheets.length,
-        sheetNames,
-        sheet: {
-          schematic: schematic.name,
-          name: sheetNames[0],
-        },
-        pcbName: pcb.title,
-        parts: parts.map((part) => ({
-          id: part.id,
-          ic: part.ic,
-          lcsc: part.lcsc,
-          ...(part.value ? { value: part.value } : {}),
-          pins: part.pins,
-        })),
-        blocks: blocksForDesign,
-        powers: Object.fromEntries(powerMap),
-        sch: {
-          place,
-          ...(Object.keys(frames).length > 0 ? { frames } : {}),
-          wires,
-          flags: flagsForDesign,
-          ports: portsForDesign,
-        },
-        board: pcbModel.board,
-        pcb: {
-          mode: pcbModel.mode,
-          rules: pcbModel.rules,
-          place: pcbModel.place,
-          tracks: pcbModel.tracks,
-          vias: pcbModel.vias,
-        },
-      }
-    : null;
+  const design =
+    pcbModel && pcbModel.board
+      ? {
+          name,
+          sheets: sheets.length,
+          sheetNames,
+          sheet: {
+            schematic: schematic.name,
+            name: sheetNames[0],
+          },
+          pcbName: pcb.title,
+          parts: parts.map((part) => {
+            const entry = {
+              id: part.id,
+              symbol: part.symbolName,
+              footprint: part.footprintName,
+              lcsc: part.lcsc,
+              pins: part.pins,
+            };
+            if (part.value) {
+              entry.value = part.value;
+            }
+            if (part.displayName) {
+              entry.name = part.displayName;
+            }
+            if (part.manufacturerPart) {
+              entry.manufacturerPart = part.manufacturerPart;
+            }
+            return entry;
+          }),
+          ...(Object.keys(libraryEntries).length > 0
+            ? { libraries: libraryEntries }
+            : {}),
+          blocks: blocksForDesign,
+          powers: Object.fromEntries(powerMap),
+          sch: {
+            place,
+            ...(Object.keys(frames).length > 0 ? { frames } : {}),
+            wires,
+            flags: flagsForDesign,
+            ports: portsForDesign,
+          },
+          board: pcbModel.board,
+          pcb: {
+            mode: pcbModel.mode,
+            rules: pcbModel.rules,
+            place: pcbModel.place,
+            tracks: pcbModel.tracks,
+            vias: pcbModel.vias,
+          },
+        }
+      : null;
 
   result.design = unsupported.length === 0 ? design : null;
   result.ok = unsupported.length === 0;
@@ -1333,27 +1938,30 @@ export function analyzeProject(inputDir) {
 function partKey(part) {
   return JSON.stringify({
     id: part.id,
-    ic: part.ic ?? "",
     lcsc: part.lcsc ?? "",
-    pins: Object.entries(part.pins ?? {}).sort(([a], [b]) => a.localeCompare(b)),
+    symbol: part.symbol ?? "",
+    footprint: part.footprint ?? "",
+    pins: Object.entries(part.pins ?? {}).toSorted(([a], [b]) =>
+      a.localeCompare(b),
+    ),
   });
 }
 
 function multisetFromList(values) {
-  return values.map((value) => (
-    typeof value === "string" ? value : JSON.stringify(value)
-  ));
+  return values.map((value) =>
+    typeof value === "string" ? value : JSON.stringify(value),
+  );
 }
 
 function compareMultiset(label, left, right, differences) {
   const diff = multisetDiff(multisetFromList(left), multisetFromList(right));
-  if (diff.missing.length) {
+  if (diff.missing.length > 0) {
     differences.push({
       category: label,
       message: `missing ${diff.missing.length}: ${diff.missing.slice(0, 3).join("; ")}`,
     });
   }
-  if (diff.extra.length) {
+  if (diff.extra.length > 0) {
     differences.push({
       category: label,
       message: `extra ${diff.extra.length}: ${diff.extra.slice(0, 3).join("; ")}`,
@@ -1372,14 +1980,105 @@ function comparePlaceMap(label, left, right, differences) {
       });
       continue;
     }
-    if (
-      !nearly(a[0], b[0])
-      || !nearly(a[1], b[1])
-      || !nearly(a[2], b[2])
-    ) {
+    if (!nearly(a[0], b[0]) || !nearly(a[1], b[1]) || !nearly(a[2], b[2])) {
       differences.push({
         category: label,
         message: `${key}: source ${JSON.stringify(a)} != rebuilt ${JSON.stringify(b)}`,
+      });
+    }
+  }
+}
+
+function schematicWireFingerprint(model) {
+  return model.schematic.wires
+    .map(
+      (wire) =>
+        segmentKey(wire.net, "sch", 0, wire.x1, wire.y1, wire.x2, wire.y2) +
+        `|${wire.sheet}`,
+    )
+    .toSorted();
+}
+
+function terminalFingerprint(model, key) {
+  return model.schematic[key]
+    .map((item) =>
+      JSON.stringify([
+        item.sheet,
+        item.net,
+        item.kind,
+        round(item.at[0]),
+        round(item.at[1]),
+      ]),
+    )
+    .toSorted();
+}
+
+function blockFingerprint(model) {
+  return model.schematic.blocks
+    .map((block) =>
+      JSON.stringify({
+        sheet: block.sheetTitle ?? block.sheet,
+        title: block.title,
+        desc: block.desc ?? "",
+        parts: [...block.parts].toSorted(),
+        frame: block.frame ?? null,
+      }),
+    )
+    .toSorted();
+}
+
+function trackFingerprint(model) {
+  return model.pcb.tracks
+    .map((track) =>
+      segmentKey(
+        track.net,
+        track.layer,
+        track.width,
+        track.points[0][0],
+        track.points[0][1],
+        track.points[1][0],
+        track.points[1][1],
+      ),
+    )
+    .toSorted();
+}
+
+function viaFingerprint(model) {
+  return model.pcb.vias
+    .map((via) =>
+      JSON.stringify([
+        via.net,
+        round(via.at[0]),
+        round(via.at[1]),
+        round(via.diameter),
+        round(via.drill),
+      ]),
+    )
+    .toSorted();
+}
+
+function compareLibraryIndex(left, right, differences) {
+  const keys = new Set([
+    ...Object.keys(left ?? {}),
+    ...Object.keys(right ?? {}),
+  ]);
+  for (const key of keys) {
+    const source = left?.[key];
+    const rebuilt = right?.[key];
+    if (!source || !rebuilt) {
+      differences.push({
+        category: "embedded libraries",
+        message: `${key}: ${source ? "missing from rebuilt project" : "only in rebuilt project"}`,
+      });
+      continue;
+    }
+    if (
+      source.kind !== rebuilt.kind ||
+      source.fingerprint !== rebuilt.fingerprint
+    ) {
+      differences.push({
+        category: "embedded libraries",
+        message: `${key}: embedded symbol or footprint content changed`,
       });
     }
   }
@@ -1412,22 +2111,29 @@ export function compareProjectModels(source, generated) {
 
   compareMultiset(
     "sheet names",
-    [...left.project.sheetNames].sort(),
-    [...right.project.sheetNames].sort(),
+    [...left.project.sheetNames].toSorted(),
+    [...right.project.sheetNames].toSorted(),
     differences,
   );
   compareMultiset(
     "parts",
-    left.parts.map(partKey).sort(),
-    right.parts.map(partKey).sort(),
+    left.parts.map((part) => partKey(part)).toSorted(),
+    right.parts.map((part) => partKey(part)).toSorted(),
     differences,
   );
+  compareLibraryIndex(left.libraries, right.libraries, differences);
 
   const sourceSchematic = Object.fromEntries(
-    left.parts.map((part) => [`${part.sheet}/${part.id}`, part.schematicPlacement]),
+    left.parts.map((part) => [
+      `${part.sheet}/${part.id}`,
+      part.schematicPlacement,
+    ]),
   );
   const rebuiltSchematic = Object.fromEntries(
-    right.parts.map((part) => [`${part.sheet}/${part.id}`, part.schematicPlacement]),
+    right.parts.map((part) => [
+      `${part.sheet}/${part.id}`,
+      part.schematicPlacement,
+    ]),
   );
   comparePlaceMap(
     "schematic placement",
@@ -1444,44 +2150,22 @@ export function compareProjectModels(source, generated) {
   );
   comparePlaceMap("PCB placement", sourcePcb, rebuiltPcb, differences);
 
-  const wireList = (model) => model.schematic.wires.map((wire) => (
-    segmentKey(wire.net, "sch", 0, wire.x1, wire.y1, wire.x2, wire.y2)
-    + `|${wire.sheet}`
-  )).sort();
   compareMultiset(
     "schematic wire segments",
-    wireList(left),
-    wireList(right),
+    schematicWireFingerprint(left),
+    schematicWireFingerprint(right),
     differences,
   );
 
   for (const key of ["flags", "ports"]) {
-    const fingerprint = (model) => model.schematic[key]
-      .map((item) => JSON.stringify([
-        item.sheet,
-        item.net,
-        item.kind,
-        round(item.at[0]),
-        round(item.at[1]),
-      ]))
-      .sort();
     compareMultiset(
       `schematic ${key}`,
-      fingerprint(left),
-      fingerprint(right),
+      terminalFingerprint(left, key),
+      terminalFingerprint(right, key),
       differences,
     );
   }
 
-  const blockFingerprint = (model) => model.schematic.blocks
-    .map((block) => JSON.stringify({
-      sheet: block.sheetTitle ?? block.sheet,
-      title: block.title,
-      desc: block.desc ?? "",
-      parts: [...block.parts].sort(),
-      frame: block.frame ?? null,
-    }))
-    .sort();
   compareMultiset(
     "blocks and frames",
     blockFingerprint(left),
@@ -1504,32 +2188,12 @@ export function compareProjectModels(source, generated) {
         message: `source ${left.pcb.mode} != rebuilt ${right.pcb.mode}`,
       });
     }
-    const trackFingerprint = (model) => model.pcb.tracks
-      .map((track) => segmentKey(
-        track.net,
-        track.layer,
-        track.width,
-        track.points[0][0],
-        track.points[0][1],
-        track.points[1][0],
-        track.points[1][1],
-      ))
-      .sort();
     compareMultiset(
       "PCB tracks",
       trackFingerprint(left),
       trackFingerprint(right),
       differences,
     );
-    const viaFingerprint = (model) => model.pcb.vias
-      .map((via) => JSON.stringify([
-        via.net,
-        round(via.at[0]),
-        round(via.at[1]),
-        round(via.diameter),
-        round(via.drill),
-      ]))
-      .sort();
     compareMultiset(
       "PCB vias",
       viaFingerprint(left),
@@ -1548,6 +2212,181 @@ export function compareProjectModels(source, generated) {
     differences: differences.slice(0, 60),
     totalDifferences: differences.length,
     counts: source.counts,
+  };
+}
+
+function canonicalPlaceMap(place) {
+  return Object.fromEntries(
+    Object.entries(place ?? {})
+      .map(([id, pose]) => [
+        id,
+        pose ? [round(pose[0]), round(pose[1]), normalizeAngle(pose[2])] : pose,
+      ])
+      .toSorted(([left], [right]) => left.localeCompare(right)),
+  );
+}
+
+function canonicalFrames(frames) {
+  return Object.fromEntries(
+    Object.entries(frames ?? {})
+      .map(([id, rect]) => [id, rect.map((value) => round(value))])
+      .toSorted(([left], [right]) => left.localeCompare(right)),
+  );
+}
+
+function canonicalDesign(design) {
+  if (!design) {
+    return null;
+  }
+  const wires = [];
+  for (const wire of design.sch?.wires ?? []) {
+    const points = wire.points ?? [];
+    for (let index = 1; index < points.length; index += 1) {
+      const [x1, y1] = points[index - 1];
+      const [x2, y2] = points[index];
+      wires.push(
+        `${segmentKey(wire.net, "sch", 0, x1, y1, x2, y2)}|${Number(wire.sheet ?? 1)}`,
+      );
+    }
+  }
+  const tracks = [];
+  for (const track of design.pcb?.tracks ?? []) {
+    const points = track.points ?? [];
+    for (let index = 1; index < points.length; index += 1) {
+      const [x1, y1] = points[index - 1];
+      const [x2, y2] = points[index];
+      tracks.push(
+        segmentKey(track.net, track.layer, track.width, x1, y1, x2, y2),
+      );
+    }
+  }
+  const terminalList = (items) =>
+    (items ?? [])
+      .map((item) =>
+        JSON.stringify([
+          String(item.net ?? ""),
+          Number(item.sheet ?? 1),
+          item.kind,
+          round(item.at?.[0]),
+          round(item.at?.[1]),
+        ]),
+      )
+      .toSorted();
+  const rules = Object.fromEntries(
+    Object.entries(design.pcb?.rules ?? {})
+      .map(([key, value]) => [key, round(value)])
+      .toSorted(([left], [right]) => left.localeCompare(right)),
+  );
+  const libraries = Object.entries(design.libraries ?? {})
+    .map(([libraryId, entry]) => ({
+      name: libraryId,
+      kind: entry?.kind ?? "",
+      fingerprint: libraryFingerprint(entry),
+    }))
+    .toSorted((left, right) => left.name.localeCompare(right.name));
+
+  return {
+    name: design.name ?? "",
+    sheets: Number(design.sheets ?? 1),
+    sheetNames: [...(design.sheetNames ?? [])],
+    sheet: {
+      schematic: design.sheet?.schematic ?? "",
+      name: design.sheet?.name ?? "",
+    },
+    pcbName: design.pcbName ?? "",
+    board: {
+      width: round(design.board?.width),
+      height: round(design.board?.height),
+      layers: Number(design.board?.layers ?? 2),
+    },
+    powers: sortObjectEntries(design.powers ?? {}),
+    parts: (design.parts ?? [])
+      .map((part) => ({
+        id: String(part.id ?? ""),
+        symbol: String(part.symbol ?? ""),
+        footprint: String(part.footprint ?? ""),
+        lcsc: String(part.lcsc ?? ""),
+        value: String(part.value ?? ""),
+        name: String(part.name ?? ""),
+        manufacturerPart: String(part.manufacturerPart ?? ""),
+        pins: sortObjectEntries(part.pins ?? {}),
+      }))
+      .toSorted((left, right) => left.id.localeCompare(right.id)),
+    libraries,
+    blocks: (design.blocks ?? [])
+      .map((block) => ({
+        title: block.title ?? "",
+        desc: block.desc ?? "",
+        sheet: Number(block.sheet ?? 1),
+        parts: [...(block.parts ?? [])].toSorted(),
+      }))
+      .toSorted((left, right) =>
+        JSON.stringify(left).localeCompare(JSON.stringify(right)),
+      ),
+    schematic: {
+      place: canonicalPlaceMap(design.sch?.place),
+      frames: canonicalFrames(design.sch?.frames),
+      wires: wires.toSorted(),
+      flags: terminalList(design.sch?.flags),
+      ports: terminalList(design.sch?.ports),
+    },
+    pcb: {
+      mode: design.pcb?.mode ?? "",
+      rules,
+      place: canonicalPlaceMap(design.pcb?.place),
+      tracks: tracks.toSorted(),
+      vias: (design.pcb?.vias ?? [])
+        .map((via) =>
+          JSON.stringify([
+            String(via.net ?? ""),
+            round(via.at?.[0]),
+            round(via.at?.[1]),
+            round(via.diameter),
+            round(via.drill),
+          ]),
+        )
+        .toSorted(),
+    },
+  };
+}
+
+export function compareDesignDocuments(sourceDesign, rebuiltDesign) {
+  const source = canonicalDesign(sourceDesign);
+  const rebuilt = canonicalDesign(rebuiltDesign);
+  const differences = [];
+  if (!source || !rebuilt) {
+    differences.push({
+      category: "design projection",
+      message: "one of the designs is missing",
+    });
+  } else if (JSON.stringify(source) !== JSON.stringify(rebuilt)) {
+    const fields = [
+      "name",
+      "sheets",
+      "sheetNames",
+      "sheet",
+      "pcbName",
+      "board",
+      "powers",
+      "parts",
+      "libraries",
+      "blocks",
+      "schematic",
+      "pcb",
+    ];
+    for (const field of fields) {
+      if (JSON.stringify(source[field]) !== JSON.stringify(rebuilt[field])) {
+        differences.push({
+          category: field,
+          message: `${field} differs after project re-extraction`,
+        });
+      }
+    }
+  }
+  return {
+    ok: differences.length === 0,
+    differences,
+    totalDifferences: differences.length,
   };
 }
 
@@ -1573,10 +2412,20 @@ export function renderImportReport(analysis) {
     `| PCB tracks | ${analysis.counts.tracks} |`,
     `| Vias | ${analysis.counts.vias} |`,
     `| Copper layers | ${analysis.counts.layers} |`,
+    `| Embedded libraries | ${analysis.counts.libraries} |`,
+    `| Ignored empty-body records | ${analysis.tombstones} |`,
     "",
   ];
 
-  if (analysis.inferred.length) {
+  if (analysis.warnings.length > 0) {
+    lines.push("## Validation warnings", "");
+    for (const warning of analysis.warnings) {
+      lines.push(`- ${warning}`);
+    }
+    lines.push("");
+  }
+
+  if (analysis.inferred.length > 0) {
     lines.push("## Inferred data", "");
     for (const item of analysis.inferred) {
       lines.push(`- \`${item.field}\`: ${item.detail}`);
@@ -1584,19 +2433,35 @@ export function renderImportReport(analysis) {
     lines.push("");
   }
 
-  if (analysis.notRecovered.length) {
+  if (analysis.notRecovered.length > 0) {
     lines.push("## Not recovered", "");
-    for (const field of analysis.notRecovered) lines.push(`- \`${field}\``);
+    for (const field of analysis.notRecovered) {
+      lines.push(`- \`${field}\``);
+    }
     lines.push("");
   }
 
-  if (analysis.unsupported.length) {
-    lines.push("## Unsupported features", "");
-    for (const item of analysis.unsupported) {
-      lines.push(`- \`${item.code}\`: ${item.message}`);
+  if (analysis.unsupported.length > 0) {
+    lines.push(
+      "## Unsupported features",
+      "",
+      `${analysis.unsupported.length} issue(s) across ` +
+        `${summarizeIssues(analysis.unsupported).length} category(ies). Full detail stays in \`project-model.json\`.`,
+      "",
+    );
+    for (const group of summarizeIssues(analysis.unsupported, 5)) {
+      lines.push(`### \`${group.code}\` (${group.count})`, "");
+      for (const example of group.examples) {
+        lines.push(`- ${example}`);
+      }
+      if (group.omitted > 0) {
+        lines.push(
+          `- ${group.omitted} more instance(s) in \`project-model.json\``,
+        );
+      }
+      lines.push("");
     }
     lines.push(
-      "",
       "Keep the `.eprj3` project as the source of truth. Unsupported features",
       "cannot be dropped or approximated safely.",
       "",
@@ -1613,20 +2478,36 @@ export function renderImportReport(analysis) {
   return `${lines.join("\n")}\n`;
 }
 
-export function renderParityReport(comparison) {
+export function renderParityReport(parity) {
+  const model = parity.model ?? parity;
+  const design = parity.design;
+  const total =
+    model.totalDifferences ??
+    (model.differences?.length ?? 0) + (design?.totalDifferences ?? 0);
   const lines = [
     "# Import parity report",
     "",
-    `Status: **${comparison.ok ? "equivalent" : "different"}**`,
-    `Differences: ${comparison.totalDifferences ?? comparison.differences.length}`,
+    `Status: **${parity.ok ? "equivalent" : "different"}**`,
+    `Differences: ${total}`,
     "",
   ];
-  if (comparison.differences.length === 0) {
-    lines.push("The rebuilt project matches the source on every compared semantic field.", "");
+  if (parity.ok) {
+    lines.push(
+      "The rebuilt project matches the source model, and re-extracting the rebuilt",
+      "project reproduces the extracted design on every compared field.",
+      "",
+    );
   } else {
     lines.push("## Differences", "");
-    for (const difference of comparison.differences) {
-      lines.push(`- \`${difference.category}\`: ${difference.message}`);
+    for (const [section, result] of [
+      ["project model", model],
+      ["design projection", design],
+    ]) {
+      for (const difference of result?.differences ?? []) {
+        lines.push(
+          `- \`${section} / ${difference.category}\`: ${difference.message}`,
+        );
+      }
     }
     lines.push("");
   }

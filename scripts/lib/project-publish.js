@@ -13,8 +13,11 @@ import { basename, dirname, join } from "node:path";
 function normalizeFileModes(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) normalizeFileModes(path);
-    else if (entry.isFile()) chmodSync(path, 0o644);
+    if (entry.isDirectory()) {
+      normalizeFileModes(path);
+    } else if (entry.isFile()) {
+      chmodSync(path, 0o644);
+    }
   }
 }
 
@@ -78,7 +81,11 @@ export function publishProject(source, destination, workDir, lock) {
         rollbackErrors.push(rollbackError.message);
       }
     }
-    if (lockBackedUp && !existsSync(lockDestination) && existsSync(backupLock)) {
+    if (
+      lockBackedUp &&
+      !existsSync(lockDestination) &&
+      existsSync(backupLock)
+    ) {
       try {
         renameSync(backupLock, lockDestination);
         lockBackedUp = false;
@@ -90,9 +97,9 @@ export function publishProject(source, destination, workDir, lock) {
     if (rollbackErrors.length > 0) {
       cleanWorkDir = false;
       throw new Error(
-        `Failed to publish ${destination} and restore every previous file. `
-        + `Recovery files remain under ${workDir}. `
-        + `Rollback errors: ${rollbackErrors.join("; ")}`,
+        `Failed to publish ${destination} and restore every previous file. ` +
+          `Recovery files remain under ${workDir}. ` +
+          `Rollback errors: ${rollbackErrors.join("; ")}`,
         { cause: error },
       );
     }

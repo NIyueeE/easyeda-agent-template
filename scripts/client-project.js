@@ -28,10 +28,10 @@ if (!existsSync(source)) {
   process.exit(1);
 }
 if (
-  source === target
-  || target === root
-  || root.startsWith(`${target}${sep}`)
-  || basename(target) !== projectName
+  source === target ||
+  target === root ||
+  root.startsWith(`${target}${sep}`) ||
+  basename(target) !== projectName
 ) {
   console.error(`Unsafe client staging directory: ${target}`);
   process.exit(1);

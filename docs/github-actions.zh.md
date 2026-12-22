@@ -2,7 +2,7 @@
 
 > [English](github-actions.md) | 简体中文
 
-本次工作流分工的调研日期为 2026-12-22。
+本次工作流分工的调研日期为 2026-12-23。
 
 ## 可用的 Action
 
@@ -13,17 +13,17 @@ Action。检索 GitHub 代码和 Marketplace 后，发现社区项目通常在 U
 
 ## 托管离线 CI
 
-[`ci.yml`](../.github/workflows/ci.yml) 在 Ubuntu 上安装固定版本的 Bun 和
-`just`，然后运行：
+[`ci.yml`](../.github/workflows/ci.yml) 在 Ubuntu 上安装 Bun `1.5.0` 和
+`just` `1.59.0`，然后运行：
 
 ```bash
 just check
 ```
 
-`just check` 包含 `just docs-check` 和全部离线 EasyEDA 门禁。这个 job 不访问
-EasyEDA Pro，不下载器件库，也不打开桌面会话。它检查已提交的 `.eprj3` 工程与
-`design.json` 之间的锁定文件，确认工程由当前设计源生成。这个 job 可以作为推送
-或拉取请求的必需检查。
+`just check` 包含 Bun 严格 JavaScript lint、`just docs-check`、全部离线 EasyEDA
+门禁和导入自测。这个 job 不访问 EasyEDA Pro，不下载器件库，也不打开桌面会话。
+它检查已提交的 `.eprj3` 工程与 `design.json` 之间的锁定文件，确认工程由当前
+设计源生成。这个 job 可以作为推送或拉取请求的必需检查。
 
 `just check` 之后，工作流会运行 `just review`，并上传 `design-review` artifact，
 其中包含 `build/project-report.md` 和 `build/netlist-audit.json`。最后一步会在
@@ -51,14 +51,14 @@ runner 需要 Linux 或 WSL 环境，并具备：
 
 - 运行中的 EasyEDA Pro 桌面客户端 `4.1.94+`；
 - 已连接并允许外部交互的本地 bridge；
-- Bun `1.3+` 和 `just`；
+- Bun `1.5+` 和 `just`；
 - 对 `/mnt/c`、Windows Interop 和项目工作区的访问权限；
 - 可选仓库变量 `LCEDA_PRO_CLI`，用于指向真实客户端可执行文件。
 
 job 会运行 `just client-check`、`just verify` 和 `just review`。每次运行都会
-执行原生客户端检查、临时目录中的干净重建、全部离线检查和评审产物生成，然后
-上传包含工程报告和网表审计的 `client-review` artifact。最后一步会确认工作流
-没有改动工作树。
+执行原生客户端检查、临时目录中的干净重建、包含 JavaScript lint 的全部离线检查
+和评审产物生成，然后上传包含工程报告和网表审计的 `client-review` artifact。
+最后一步会确认工作流没有改动工作树。
 
 自定义标签 `easyeda-pro` 已在 [`actionlint.yaml`](../.github/actionlint.yaml)
 中声明。使用该显式配置时，两个工作流都通过了 actionlint 1.7.12。

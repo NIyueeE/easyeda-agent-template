@@ -22,8 +22,9 @@ grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exc
 | 6 | `LICENSE` | 发布自己的设计或项目前，在根目录补充许可证 |
 | 7 | `vendor/easyeda-eprj3-skill/UPSTREAM.md` | 只有主动更换固定 upstream skill 版本时才更新 |
 
-通常不需要修改的文件包括 `justfile`、`scripts/check-docs.js`、
+通常不需要修改的文件包括 `justfile`、`bunfig.toml`、`scripts/check-docs.js`、
 `scripts/project-lock.js`、`scripts/lib/project-build.js`、
+`scripts/lib/easyeda-library-preload.js`、`scripts/lib/project-metadata.js`、
 `scripts/build-project.js`、`scripts/import-project.js`、
 `scripts/lib/project-model.js`、`scripts/test-import.js`、`scripts/review.js`、
 `scripts/client-project.js`、`.githooks/pre-commit`、
@@ -41,15 +42,18 @@ just verify-import path/to/MyBoard
 just adopt-design path/to/MyBoard
 ```
 
-第一条命令写入语义模型和能力报告。只有当全部特性都能表达时，提取才会生成
-`design.json` 草稿。验证会用 EasyEDA Pro 重新构建草稿，并与源工程比较。只有
-验证通过后，接管流程才会写入设计源和生成工程。包含不支持特性的工程继续以
-`.eprj3` 作为原生源。详见[接管已有工程](adopting-projects.zh.md)。
+这些命令把 `.eprj3` 工程转换为 `design.json`；`just build` 执行反方向转换，
+从 `design.json` 生成 `.eprj3` 工程。检查会写入语义模型和能力报告。只有当全部
+特性都能表达时，提取才会生成带有 `design.json.libraries` 内嵌符号和封装记录的
+草稿。验证会用 EasyEDA Pro 重建草稿、比较项目模型，并再次提取重建工程来比较
+设计投影。只有验证通过后，接管流程才会写入设计源和生成工程。包含不支持特性的
+工程继续以 `.eprj3` 作为原生源。详见[接管已有工程](adopting-projects.zh.md)。
 
 ## 改完之后
 
 ```bash
 just hooks-install
+just lint-js
 just geometry
 just plan
 just build
@@ -59,12 +63,13 @@ just client-check
 just verify
 ```
 
-`just check` 不需要桌面客户端，负责校验文档、源锁定文件和离线门禁。`just build`
-在临时目录运行官方构建和 `padcheck`，只有全部检查通过后才替换
-`hardware/<design.name>` 及其锁定文件。`just review` 会把官方工程报告和网表
-审计包写入 `build/`。`just client-check` 执行原生客户端检查，`just verify`
-运行全部离线检查，并在临时目录执行一次干净客户端构建。所有命令及环境要求见
-[检查](checks.zh.md)。
+`just check` 不需要桌面客户端，负责运行 Bun lint、文档检查、源锁定、全部离线
+门禁和导入自测。`just build` 在临时目录运行官方构建和 `padcheck`、提供内嵌库、
+恢复元数据，并为没有 `ic` 器件的设计补跑客户端 `importChanges`。只有全部检查
+通过后，它才会替换 `hardware/<design.name>` 及其锁定文件。`just review` 会把
+官方工程报告和网表审计包写入 `build/`。`just client-check` 执行原生客户端检查，
+`just verify` 运行全部离线检查，并在临时目录执行一次干净客户端构建。所有命令及
+环境要求见[检查](checks.zh.md)。
 
 ## 日常开发
 
@@ -73,6 +78,8 @@ just verify
   或生成工程发生改动，这项检查就会失败；此时运行 `just build`。
 - 如果在 EasyEDA Pro GUI 中修改设计，把确认后的改动写回 `design.json` 再重建。
   不要让两边各自继续修改。
+- 修改脚本后运行 `just lint-js`。它使用 `bunfig.toml` 执行 Bun `1.5+` 严格 lint，
+  并排除固定的 `vendor/` 快照；`just check` 已经包含它。
 - 每次设计改动后运行 `just check`。需要验证原生客户端路径时，运行
   `just client-check`。
 - 英文和中文文档要在同一次改动中同步更新，然后运行 `just docs-check`。

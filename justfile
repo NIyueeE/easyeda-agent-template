@@ -18,11 +18,11 @@ _require-bun:
 
 # Print resolved symbol pin and footprint pad geometry.
 geometry: _require-bun
-    @LCEDA_PRO_REAL_CLI="{{client_cli}}" LCEDA_PRO_CLI="{{client_wrapper}}" {{bun_bin}} {{skill_dir}}/scripts/build.js --design {{design}} --dir {{project_dir}} --geometry
+    @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/build-project.js --geometry
 
 # Validate the design without writing generated files.
 plan: _require-bun
-    @LCEDA_PRO_REAL_CLI="{{client_cli}}" LCEDA_PRO_CLI="{{client_wrapper}}" {{bun_bin}} {{skill_dir}}/scripts/build.js --design {{design}} --dir {{project_dir}} --plan
+    @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/build-project.js --plan
 
 # Rebuild in temporary storage, then publish the project and lock after the official gates and padcheck pass.
 build: _require-bun
@@ -48,6 +48,10 @@ erc: _require-bun
 lint: _require-bun
     @{{bun_bin}} {{skill_dir}}/scripts/lint-layout.js --dir {{project_dir}} --json --strict --min-score 90
 
+# Run Bun's built-in linter over every project-maintained JavaScript file.
+lint-js: _require-bun
+    @{{bun_bin}} lint --max-warnings 0
+
 # Run the offline copper DRC precheck.
 drc: _require-bun
     @{{bun_bin}} {{skill_dir}}/scripts/drc.js --dir {{project_dir}} --design {{design}} --json --min-score 90
@@ -69,7 +73,7 @@ _import-self-test: _require-bun
     @{{bun_bin}} scripts/test-import.js
 
 # Run documentation, the source lock, and every offline design gate. This is the default and CI entry point.
-check: docs-check validate sync-check intent erc lint drc netcheck padcheck _import-self-test
+check: lint-js docs-check validate sync-check intent erc lint drc netcheck padcheck _import-self-test
     @echo "Local checks passed."
 
 # Write the official project report and verified netlist audit under build/.
@@ -120,7 +124,7 @@ client-netlist: _client-sync
 
 # Run EasyEDA Pro's native PCB DRC.
 client-pcb-drc: _client-sync
-    @LCEDA_PRO_REAL_CLI="{{client_cli}}" LCEDA_PRO_CLI="{{client_wrapper}}" {{bun_bin}} {{skill_dir}}/scripts/eda.js run --dir {{client_project_dir}} --file scripts/eda-pcb-drc.js --pcb | {{bun_bin}} scripts/assert-pcb-drc.js
+    @LCEDA_PRO_REAL_CLI="{{client_cli}}" LCEDA_PRO_CLI="{{client_wrapper}}" {{bun_bin}} {{skill_dir}}/scripts/eda.js run --dir {{client_project_dir}} --file scripts/eda-pcb-drc.cjs --pcb | {{bun_bin}} scripts/assert-pcb-drc.js
 
 # Run all native EasyEDA Pro checks.
 client-check: client-doctor client-sch-drc client-netlist client-pcb-drc

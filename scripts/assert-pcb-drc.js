@@ -9,7 +9,9 @@ try {
 }
 
 if (!envelope.ok) {
-  console.error(envelope.error?.message ?? "EasyEDA PCB DRC invocation failed.");
+  console.error(
+    envelope.error?.message ?? "EasyEDA PCB DRC invocation failed.",
+  );
   process.exit(1);
 }
 

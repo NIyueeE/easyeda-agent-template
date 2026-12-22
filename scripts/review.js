@@ -36,13 +36,19 @@ function run(args) {
     console.error(result.error.message);
     process.exit(1);
   }
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  if (result.status !== 0) {
+    process.exit(result.status ?? 1);
+  }
 }
 
 const sync = verifyProjectLock(root, designFile);
 if (!sync.ok) {
-  console.error(`Review blocked: hardware/${sync.name} is out of sync with design.json.`);
-  for (const issue of sync.issues) console.error(`  - ${issue}`);
+  console.error(
+    `Review blocked: hardware/${sync.name} is out of sync with design.json.`,
+  );
+  for (const issue of sync.issues) {
+    console.error(`  - ${issue}`);
+  }
   process.exit(1);
 }
 const { projectDir } = sync;

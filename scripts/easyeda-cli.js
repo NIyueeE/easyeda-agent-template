@@ -14,14 +14,16 @@ if (!existsSync(realCli)) {
 }
 
 function toWindowsPath(input) {
-  if (input === "-") return input;
+  if (input === "-") {
+    return input;
+  }
 
-  const mountMatch = input.match(/^\/mnt\/([a-zA-Z])\/(.*)$/);
+  const mountMatch = input.match(/^\/mnt\/([a-zA-Z])\/(.*)$/u);
   if (mountMatch) {
     return `${mountMatch[1].toUpperCase()}:\\${mountMatch[2].replaceAll("/", "\\")}`;
   }
 
-  if (/^[a-zA-Z]:[\\/]/.test(input) || input.startsWith("\\\\")) {
+  if (/^[a-zA-Z]:[\\/]/u.test(input) || input.startsWith("\\\\")) {
     return input;
   }
 
@@ -36,7 +38,7 @@ function toWindowsPath(input) {
   return absolute;
 }
 
-const args = [...process.argv.slice(2)];
+const args = process.argv.slice(2);
 for (let index = 0; index < args.length - 1; index += 1) {
   if (args[index] === "--path" || args[index] === "--code-file") {
     args[index + 1] = toWindowsPath(args[index + 1]);

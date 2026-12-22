@@ -4,23 +4,26 @@
 
 | 路径 | 用途 |
 | --- | --- |
-| `design.json` | 声明式工程的设计源：器件、网络、规则、原理图和 PCB 坐标、铜线 |
-| `justfile` | 顶层入口：校验、构建、接管、原生检查、审查和打开工程 |
+| `design.json` | 声明式工程的设计源：器件、网络、规则、坐标、走线，以及 `libraries` 中的可选内嵌符号和封装文档 |
+| `justfile` | 顶层入口：lint、校验、构建、接管、原生检查、审查和打开工程 |
+| `bunfig.toml` | Bun linter 配置：启用严格的正确性、可疑问题和性能规则，并排除固定的 `vendor/` 快照 |
 | `.githooks/pre-commit` | 可选的离线 hook；执行 `just hooks-install` 后，Git 会在提交前运行 `just check` |
 | `hardware/example-env-sensor/`, `hardware/example-env-sensor.lock.json` | 随模板提供的 30 器件环境传感器样例 `.eprj3` 文件夹工程及源锁定文件 |
 | `scripts/project-lock.js` | 对 `design.json` 和生成工程计算哈希，写入旁路锁定文件，并在任一侧未经重建发生改动时失败 |
-| `scripts/lib/project-build.js` | 在临时目录运行官方构建、`padcheck` 以及可选的严格布局和 DRC 门禁 |
-| `scripts/build-project.js`, `scripts/lib/project-publish.js` | 在临时目录运行官方构建和 `padcheck`、生成工程锁定文件、归一文件权限，并在全部检查通过后一起发布 |
-| `scripts/import-project.js`, `scripts/lib/project-model.js` | 检查、提取、验证并接管已有 `.eprj3` 工程；特性无法在 `design.json` 中表达时安全拒绝 |
-| `scripts/test-import.js` | 离线自测：验证样例投影和不支持特性的拒绝行为 |
+| `scripts/build-project.js` | `--geometry`、`--plan`、受控构建和干净重建验证的入口 |
+| `scripts/lib/project-build.js` | 提供内嵌库，在临时目录运行官方构建和元数据回填，为没有 `ic` 器件的构建补跑客户端 `importChanges`，再执行可选的严格门禁 |
+| `scripts/lib/easyeda-library-preload.js`, `scripts/lib/project-metadata.js` | 在官方构建中解析内嵌符号和封装文档，再恢复 LCSC、制造商和值属性 |
+| `scripts/lib/project-publish.js` | 归一待发布文件权限，原子替换工程和锁定文件，失败时回滚 |
+| `scripts/import-project.js`, `scripts/lib/project-model.js` | 检查、提取、验证并接管已有 `.eprj3` 工程；比较项目模型和设计投影，并在特性无法表达时安全拒绝 |
+| `scripts/test-import.js` | 针对当前工程的离线自测：内嵌库、墓碑记录、导线网络推断、不支持特性拒绝，以及 `.eprj3 -> design.json -> .eprj3 -> design.json` 往返 |
 | `scripts/review.js` | 在 `build/` 中写入官方工程报告和经过校验的独立网表审计包 |
 | `scripts/project-info.js` | 读取 `design.json` 并输出工程名 |
 | `scripts/easyeda-cli.js` | 转换 WSL 路径并向 Windows EasyEDA Pro 可执行文件传递命令 |
 | `scripts/lib/client-stage.js`, `scripts/client-project.js` | 查找并输出 Windows 可见暂存目录，再复制工程 |
-| `scripts/eda-pcb-drc.js`, `scripts/assert-pcb-drc.js` | 在客户端中运行原生 PCB DRC，并在出现错误时失败 |
+| `scripts/eda-pcb-drc.cjs`, `scripts/assert-pcb-drc.js` | 在客户端中运行原生 PCB DRC，并在出现错误时失败；`.cjs` 保存客户端异步命令体 |
 | `scripts/check-docs.js` | 校验中英文文档结构、链接、README 索引和 recipe 引用 |
 | `vendor/easyeda-eprj3-skill/` | 固定的官方 skill `2.2.13`（MIT）；`UPSTREAM.md` 记录来源 |
-| `.github/workflows/ci.yml` | 托管 Ubuntu CI：固定 Bun/just 版本并运行 `just check` |
+| `.github/workflows/ci.yml` | 托管 Ubuntu CI：固定 Bun `1.5.0` / `just` `1.59.0` 并运行 `just check` |
 | `.github/workflows/client-check.yml` | 手动触发的自托管 EasyEDA Pro 检查、干净重建和审查产物生成 |
 | `.github/dependabot.yml` | 每周检查 GitHub Actions 更新 |
 | `.github/actionlint.yaml` | 声明自定义 `easyeda-pro` runner 标签 |

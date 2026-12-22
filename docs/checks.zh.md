@@ -5,10 +5,12 @@
 离线检查在托管 CI 中运行。原生检查需要运行中的 EasyEDA Pro 桌面客户端。
 不带参数运行 `just` 会执行默认的 `just check`；客户端可用时，`just verify` 是覆盖
 最完整的本地检查。
+项目 JavaScript 通过 Bun `1.5+` 运行。`just lint-js` 会对全部自行维护的脚本执行
+Bun 严格 lint；固定的 `vendor/` 快照不在检查范围内。
 
 ## 环境要求
 
-- Bun `1.3+`（CI 固定为 `1.3.14`）
+- Bun `1.5+`（CI 固定为 `1.5.0`）
 - `just` `1.59+`（CI 固定为 `1.59.0`）
 - Git
 - 原生检查需要 EasyEDA Pro `4.1.94+`（已在 `4.1.128` 上验证）、运行中的桌面
@@ -18,11 +20,12 @@
 
 ## 离线检查
 
-`just check` 运行 `just docs-check` 以及下表全部设计门禁。这些命令都不会启动
-EasyEDA Pro。
+`just check` 运行 `just lint-js`、`just docs-check` 以及下表全部设计门禁。这些
+命令都不会启动 EasyEDA Pro。
 
 | 命令 | 检查内容 |
 | --- | --- |
+| `just lint-js` | 按 `bunfig.toml` 的严格规则检查全部自行维护的 JavaScript 文件 |
 | `just docs-check` | 中英文页面对齐、标题和代码块结构、链接目标、README 文档索引和 `just` recipe 引用 |
 | `just validate` | 格式、记录结构、JSON 载荷、文档头、必填字段、跨记录引用和分组 |
 | `just sync-check` | 校验覆盖 `design.json` 和生成工程全部文件的 SHA-256 锁定文件 |
@@ -32,7 +35,7 @@ EasyEDA Pro。
 | `just drc` | 按 `design.json` 中的规则和 NC 引脚执行离线铜线连通、间距、板边检查和评分（最低分 90） |
 | `just netcheck` | 逐脚比较原理图和 PCB 网表 |
 | `just padcheck` | 真实焊盘多边形、钻孔、阻焊和板边几何 |
-| `just check` | `just docs-check`、`just sync-check`、上述全部设计门禁以及离线导入自测 |
+| `just check` | `just lint-js`、`just docs-check`、`just sync-check`、上述全部设计门禁以及离线导入自测 |
 
 `just check` 遇到第一个失败项就会停止。`just drc` 会把 `design.json` 传给
 官方 DRC，用它声明的最小线宽、间距和 NC 引脚列表进行检查。样例把 `GND` 作为
@@ -43,7 +46,8 @@ EasyEDA Pro。
 
 ## 接管已有工程
 
-这些命令用于检查和接管已有 `.eprj3` 工程。`just inspect-project` 和
+`just build` 从 `design.json` 生成 `.eprj3` 工程。下面这些命令执行反方向转换，
+把已有 `.eprj3` 工程转换成受控的 `design.json`。`just inspect-project` 和
 `just extract-design` 可以离线运行；`just verify-import` 和
 `just adopt-design` 需要 EasyEDA Pro。完整约定见
 [接管已有工程](adopting-projects.zh.md)。
@@ -77,7 +81,7 @@ EasyEDA Pro。
 | --- | --- |
 | `just geometry` | 从官方库输出符号引脚、封装焊盘、旋转、尺寸和绝对坐标 |
 | `just plan` | 校验声明的设计并输出构建计划，不写入文件 |
-| `just build` | 在临时目录重建，运行官方构建门禁和 `padcheck`，再发布 `hardware/<design.name>` 及其锁定文件 |
+| `just build` | 在临时目录重建、提供内嵌库、运行官方构建门禁、`padcheck` 和客户端导入，再发布 `hardware/<design.name>` 及其锁定文件 |
 | `just verify` | 先运行 `just check`，再在临时目录从 `design.json` 执行干净构建并验证，不发布结果 |
 | `just client-doctor` | 检查 EasyEDA Pro 版本和 bridge 连接 |
 | `just client-check` | 运行 `just client-doctor`、原生原理图 DRC、网表导出和原生 PCB DRC |
@@ -85,8 +89,9 @@ EasyEDA Pro。
 
 在 WSL 中，构建会把客户端工作复制到 Windows 可访问的本地磁盘，再把完成后的
 工程复制回仓库。在所有平台上，构建都会先检查临时工程，再替换 `hardware/`
-中的上一版工程和源锁定文件。客户端构建会解析官方库器件、放置符号、执行客户端的
-`importChanges` 操作，并用其结果执行后续检查。
+中的上一版工程和源锁定文件。客户端构建会解析系统库 `ic` 器件、放置符号，并执行
+客户端的 `importChanges` 操作。没有 `ic` 器件的构建会在离线输出之后补跑同一步，
+再恢复设计中的位置，并保留已有走线和过孔。
 
 `design.json` 提供构建和离线 DRC 使用的规则。EasyEDA Pro 工程保留自己的原生
 安全间距、过孔和走线规则。构建会启用声明的铜层，但不会重写完整的客户端规则
@@ -111,7 +116,7 @@ edit design.json
 
 [`ci.yml`](../.github/workflows/ci.yml) 在 `ubuntu-latest` 上安装固定版本的 Bun
 和 `just`，运行 `just check` 和 `just review`，上传评审文件，并确认工作树保持
-干净。这个 job 不访问 EasyEDA Pro。
+干净。`just check` 已包含 Bun lint 和导入自测。这个 job 不访问 EasyEDA Pro。
 [`client-check.yml`](../.github/workflows/client-check.yml) 只能手动触发，目标
 runner 带有 `easyeda-pro` 标签。每次运行都会执行原生客户端检查、干净重建、
 全部离线检查和评审产物生成，然后上传工程报告和审计包。runner 配置见

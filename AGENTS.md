@@ -7,6 +7,11 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
 - Edit `design.json` for declarative projects; treat `hardware/<design.name>`
   as generated output. If a project uses features that the importer cannot
   represent, keep its `.eprj3` folder as the native source.
+- Imported projects may carry a top-level `libraries` map with embedded
+  `symbolDoc` and `footprintDoc` records. Keep those records inside
+  `design.json` and preserve their geometry through a round-trip. System-library
+  revisions can change pin and pad geometry even when the LCSC number is the
+  same.
 - Use the official scripts under `vendor/easyeda-eprj3-skill` as the authority for
   format, ERC, layout, DRC, netlist, and application APIs.
 - When changing a design, run `just plan`, then `just build`, then `just check`.
@@ -24,18 +29,31 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
 
 - Run every project-maintained JavaScript file with Bun. Do not add Node/npm
   based commands or replace the `justfile` entry points with shell-only flows.
+- Bun `1.5+` is required for the built-in linter. `just lint-js` runs `bun lint
+  --max-warnings 0` over every project-maintained JavaScript file; the pinned
+  `vendor/` snapshot is excluded from that lint target.
 - Keep JavaScript entry points executable via `bun` and keep paths portable
   through `scripts/project-info.js` and `scripts/lib/client-stage.js`.
 
 ## EasyEDA Pro
 
 - Prefer official system-library devices (`ic` + `lcsc`) over hand-written
-  symbols and footprints.
+  symbols and footprints when creating a new design. For imported projects,
+  preserve the embedded symbol and footprint documents instead of resolving by
+  LCSC alone.
 - Use `just geometry` to obtain exact pin and pad coordinates; never estimate
   connection points from screenshots.
 - For a system-library build, the client must place the symbols and run its
   schematic-to-PCB import. This avoids the known `Import Changes: Netlist Error`
   badge that can remain on offline-generated preset boards.
+- For a build without `ic` parts, `scripts/lib/project-build.js` runs a client
+  `importChanges` pass after offline project emission, restores the authored
+  placements, and keeps existing tracks and vias. Do not remove this pass; it
+  gives imported embedded-library projects the same native import state as
+  system-library builds.
+- `scripts/eda-pcb-drc.cjs` is the body of an EasyEDA Pro async client command,
+  not a standalone CommonJS module. Keep it as `.cjs` and keep its top-level
+  `return` so it stays compatible with both the client and Bun lint.
 - Never close or abort a user-owned EasyEDA Pro session. CLI-created sessions
   are headless and must be closed by the script that opened them.
 
@@ -53,11 +71,16 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
 ## Verification expectations
 
 - Minimum handoff: `just check` passes, including documentation and every offline
-  design gate.
+  design gate. `just check` also runs the importer self-test for the active
+  project: extraction, embedded-library preservation, tombstone handling, wire
+  net inference, unsupported-feature rejection, and an offline rebuild.
 - Design/source change: `just verify` passes when the desktop client is available.
 - Existing project adoption: `just verify-import` must pass before
   `just adopt-design`; unsupported features block adoption and keep `.eprj3`
-  as the source of truth.
+  as the source of truth. Adoption backs up the previous `design.json`, project,
+  and lock, then removes an old generated project when the design name changes.
+- When changing import or export behavior, validate against at least one real
+  external `.eprj3` project in addition to the repository self-test.
 - Review handoff: `just review` writes `build/project-report.md` and
   `build/netlist-audit.json`; the review script fails when `mechanical.ok` is
   false.

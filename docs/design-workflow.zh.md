@@ -6,6 +6,9 @@ EasyEDA Pro `.eprj3` 工程把源数据保存为一个目录，其中每个文�
 下面的流程已在 EasyEDA Pro 4.1.128 上验证，重点是让生成过程可重复，并用检查
 发现真实的连接错误。
 
+`design.json` 是声明式设计源。`just build` 从它生成 `.eprj3` 文件夹工程，导入器
+则把可表达的已有 `.eprj3` 工程转换回 `design.json`。
+
 ## 示例工程
 
 仓库包含的 `example-env-sensor` 是一个 30 器件的环境传感器节点：
@@ -52,6 +55,9 @@ Prettier 和普通 JSON 格式化器会破坏这种布局。请保持一行一�
 5. 无客户端时运行 `just check` 执行离线门禁。EasyEDA Pro 运行时再运行
    `just client-check`；需要全部离线检查和一次干净重建时，运行 `just verify`。
 
+这是 `design.json -> hardware/<design.name>` 的生成方向。构建会提供内嵌库、应用
+设计中的布局和铜线数据，并走与新系统库工程相同的客户端导入路径。
+
 不要在修改 `design.json` 的同时，在 GUI 中编辑生成工程。先确定哪一边是源。
 如果 GUI 中的修改需要保留，就把它迁移回 `design.json` 后重新构建。
 
@@ -64,19 +70,28 @@ Prettier 和普通 JSON 格式化器会破坏这种布局。请保持一行一�
 `interfaces`，会用于生成官方工程报告。请保持 `meta.layers` 与 `board.layers`
 一致，`just sync-check` 会检查这一对字段。
 
+## 通过 Bun 运行项目脚本
+
+全部自行维护的 JavaScript 文件都通过 Bun `1.5+` 运行。`just lint-js` 使用
+`bunfig.toml` 中的严格分类和规则执行 `bun lint --max-warnings 0`。固定在
+`vendor/` 中的上游快照不在检查范围内，`just check` 已包含这次 lint。
+
 ## 接管已有工程
 
-已有 `.eprj3` 工程无需手写记录文件就能进入声明式工作流。在临时重建结果与
-源工程语义一致之前，源工程保持不变。
+该流程执行 `.eprj3 -> design.json` 的反方向转换。已有工程无需手写记录文件就能
+进入声明式工作流；在临时重建结果与源工程语义一致之前，源工程保持不变。
 
-1. 运行 `just inspect-project <project>`，在 `build/import/<name>/` 中生成语义
-   模型和能力报告。
+1. 运行 `just inspect-project <project>` 校验源工程，并在
+   `build/import/<name>/` 中写入语义模型和能力报告。导入器会保留内嵌符号和封装
+   文档，忽略客户端留下的空墓碑记录，并在保存的 `NET` 值为空时，根据相连的
+   电源符号、网络端口和具名引脚恢复导线网络名。
 2. 全部特性都能表达时，运行 `just extract-design <project>` 写入 `design.json`
-   草稿。
-3. 运行 `just verify-import <project>`，通过 EasyEDA Pro 重建草稿，并比较位置、
-   导线、网络、功能块、铜线、过孔和板级结构与源工程。
-4. 运行 `just adopt-design <project>`，备份当前文件、写入 `design.json`，再发布
-   生成工程和锁定文件。
+   草稿。导入器件通过 `design.json.libraries` 引用内嵌文档。
+3. 运行 `just verify-import <project>`，通过 EasyEDA Pro 重建草稿并比较源工程
+   模型和重建模型。检查还会再次提取重建工程，将其设计投影与草稿比较，覆盖位置、
+   导线、网络、功能块、库、铜线、过孔和板级结构。
+4. 运行 `just adopt-design <project>`，备份当前源工程和生成工程，写入
+   `design.json`，再发布对应的生成工程和锁定文件。
 
 包含铺铜、底层器件、非矩形板框、自定义原生规则或其他不支持特性的工程，继续
 把 `.eprj3` 作为原生源。详见[接管已有工程](adopting-projects.zh.md)。
@@ -93,16 +108,18 @@ Prettier 和普通 JSON 格式化器会破坏这种布局。请保持一行一�
 | `U3` SHT31-DIS-B2.5kS 传感器 | `C80862` |
 | `H1`、`H2` 4 针 2.54 mm 排针 | `C124378` |
 
-构建时，`build.js` 通过 EasyEDA Pro CLI 解析每个器件，放置官方符号，运行客户端
-的 `importChanges` 操作来创建 PCB 封装和焊盘网络，然后应用 `design.json` 中的
-坐标和走线。
+对于系统库器件，构建通过 EasyEDA Pro CLI 解析每个 `ic` 器件、放置官方符号，
+并运行客户端的 `importChanges` 操作来创建 PCB 封装和焊盘网络，然后应用
+`design.json` 中的坐标和走线。
 
 在 `design.json` 中通过 `ic` 和 `lcsc` 字段声明系统库器件，让 EasyEDA Pro 解析
 真实的符号和封装。
 
-使用离线预设生成时，逐脚网表可以一致，但 EasyEDA Pro 客户端仍可能显示
-`Import Changes: Netlist Error`。使用系统库器件并通过客户端导入，可以避免这条
-残留提示。
+导入器件或自定义器件会把完整的 `symbolDoc` 和 `footprintDoc` 记录保存在
+`design.json.libraries` 中。`scripts/lib/project-build.js` 会把这些记录提供给
+官方构建脚本。设计中没有 `ic` 器件时，封装会在离线输出之后补跑同样的客户端
+`importChanges`，恢复设计中的位置，并保留已有走线和过孔。这样可以避免只写入
+离线预设文件时残留的 `Import Changes: Netlist Error` 提示。
 
 ## 从几何 API 获取坐标
 
@@ -130,12 +147,14 @@ CLI 会把路径传给 Windows 进程，因此项目增加了小型路径桥：
 
 离线门禁适合 CI 和快速迭代，检查内容包括：
 
+- Bun 严格 JavaScript lint 规则和中英文文档对齐；
 - 格式、结构和引用；
 - `design.json` 与生成工程之间的 SHA-256 源锁定文件；
 - 已声明的设计意图和极性；
 - 原理图 ERC 和版面；
 - 原理图与 PCB 网表；
-- 铜线连通、间距、板边、钻孔和真实焊盘多边形。
+- 铜线连通、间距、板边、钻孔和真实焊盘多边形；
+- 离线 `.eprj3 -> design.json -> .eprj3 -> design.json` 导入往返。
 
 仍需要在原生环境中检查：
 

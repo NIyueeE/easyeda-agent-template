@@ -3,7 +3,9 @@ import { join, resolve } from "node:path";
 
 export function findWindowsTemp() {
   const usersRoot = "/mnt/c/Users";
-  if (!existsSync(usersRoot)) return null;
+  if (!existsSync(usersRoot)) {
+    return null;
+  }
 
   const preferred = join(
     usersRoot,
@@ -12,7 +14,9 @@ export function findWindowsTemp() {
     "Local",
     "Temp",
   );
-  if (existsSync(preferred)) return preferred;
+  if (existsSync(preferred)) {
+    return preferred;
+  }
 
   const ignored = new Set([
     "All Users",
@@ -22,9 +26,13 @@ export function findWindowsTemp() {
     "desktop.ini",
   ]);
   for (const name of readdirSync(usersRoot)) {
-    if (ignored.has(name)) continue;
+    if (ignored.has(name)) {
+      continue;
+    }
     const candidate = join(usersRoot, name, "AppData", "Local", "Temp");
-    if (existsSync(candidate)) return candidate;
+    if (existsSync(candidate)) {
+      return candidate;
+    }
   }
 
   return null;
