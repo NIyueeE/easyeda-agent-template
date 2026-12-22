@@ -11,6 +11,10 @@ This template keeps a circuit definition in `design.json`, builds a Git-friendly
 project JavaScript through Bun. The root `justfile` handles validation, script
 linting, review reports, client checks, and opening the project.
 
+The supported EDA host is a Windows local repository opened from WSL. Windows runs
+EasyEDA Pro with its CLI bridge and MCP server; WSL provides Bun and drives all
+project commands.
+
 Existing `.eprj3` projects can enter the declarative workflow through a guarded
 import. The importer preserves embedded symbol and footprint documents, rebuilds
 the project, and requires project-model and design-projection parity before
@@ -59,14 +63,19 @@ headers.
 
 ## Requirements
 
-- Bun `1.5+` (CI pins `1.5.0`)
+- Windows local repository accessed from WSL at `/mnt/<drive>/...`, for example
+  `C:\work\easyeda-agent-template` and `/mnt/c/work/easyeda-agent-template`
+- Bun `1.5+` in WSL (CI pins `1.5.0`)
 - `just` `1.59+` (CI pins `1.59.0`)
 - Git
-- EasyEDA Pro desktop client `4.1.94+` for native checks (verified with `4.1.128`)
+- EasyEDA Pro `4.1.94+` running in Windows with its local CLI bridge and MCP
+  server enabled for native checks (verified with `4.1.128`)
 
 ## Quick start
 
-1. Select `Use this template` on GitHub, or clone the repository.
+1. Select `Use this template` on GitHub, or clone into a local Windows folder such
+   as `C:\work\easyeda-agent-template`, then open `/mnt/c/work/easyeda-agent-template`
+   from WSL.
 2. Run `just hooks-install` to enable the offline pre-commit check.
 3. Edit `name`, parts, nets, board outline, coordinates, and tracks in `design.json`.
 4. Run `just geometry` to read the real symbol pins and footprint pads.
@@ -87,12 +96,16 @@ just verify
 ```
 
 `just check` needs no desktop client and covers script lint, documentation,
-every offline EasyEDA gate, and the importer round-trip self-test. The `build`,
-`verify`, and `client-*` recipes need a running EasyEDA Pro client. Builds without
-`ic` parts run a client `importChanges` pass after offline emission, then restore
-authored placements and keep existing tracks and vias. The current bridge was
-verified in WSL with Windows EasyEDA Pro. Native Linux, macOS, or Windows setups
-may need changes in `scripts/easyeda-cli.js`.
+every offline EasyEDA gate, and the importer round-trip self-test. It also runs in
+hosted Linux CI.
+
+The `geometry`, `plan`, `build`, `verify`, `client-*`, `open`, `verify-import`,
+and `adopt-design` recipes require the fixed WSL host layout. They fail when the
+repository is outside `/mnt/<drive>/`, then use `just client-doctor` to verify the
+Windows executable and local bridge. Client staging stays under `build/.work` on
+the same Windows drive. Builds without `ic` parts run a client `importChanges`
+pass after offline emission, then restore authored placements and keep existing
+tracks and vias.
 
 To bring an existing EasyEDA project into this workflow, start with
 `just inspect-project <path>` and follow the [adoption guide](docs/adopting-projects.md).
@@ -111,6 +124,9 @@ To bring an existing EasyEDA project into this workflow, start with
   over `design.json` and every file in the generated project. `just build`
   updates the lock after a successful build, and `just check` includes the lock
   check.
+- Keep the repository on a Windows drive and do not move client staging into
+  `AppData\Local\Temp`. `build/.work` provides the same rollback boundary without
+  crossing filesystems.
 - Keep `.eprj3`, `.esch2`, and `.epcb2` files as one record per line with LF
   endings. Prettier and generic JSON formatters break this layout.
 - Let EasyEDA Pro import the schematic into the PCB. System-library builds do this

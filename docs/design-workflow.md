@@ -148,21 +148,32 @@ Error` badge that can appear when only offline preset files are written.
 - Power and ground flags need a short wire or must sit on a wire endpoint. ERC
   reports a supply net without a flag when the flag is not connected.
 
-## Bridge WSL projects to the Windows client
+## Use the fixed WSL host layout
 
-The workspace can live under WSL `/home/...` while EasyEDA Pro runs as a Windows
-application. The official CLI passes paths to the Windows process, so the project
-adds a small path bridge:
+The supported EDA host is fixed:
 
-- `/mnt/c/...` paths become `C:\...`.
-- WSL paths use `wslpath -w` to produce a Windows-visible path.
-- Client build and check work runs in a Windows local temporary directory.
-  Electron handles local drives more reliably than UNC paths in headless sessions.
-- A build writes into temporary storage, runs the official build gates and
-  `padcheck`, writes the source lock, then replaces `hardware/<design.name>` and
-  its lock only after every step passes. Published files are normalized to mode
-  `0644` so WSL copies do not add executable-bit churn to Git.
-- Project host scripts still run through Bun.
+- Keep the repository on a Windows local drive, for example
+  `C:\work\easyeda-agent-template`, and open it from WSL at
+  `/mnt/c/work/easyeda-agent-template`.
+- Run EasyEDA Pro `4.1.94+` in Windows with its local CLI bridge and MCP server
+  enabled. `just` targets use the CLI bridge against the same client; agent
+  sessions use the MCP server.
+- Run Bun `1.5+` and `just` inside WSL. Client commands fail when the repository
+  is outside `/mnt/<drive>/`.
+
+The path bridge accepts Windows drive paths only:
+
+- `/mnt/<drive>/...` paths become `C:\...` before they reach the Windows client.
+- UNC WSL paths are rejected, so EasyEDA Pro does not receive
+  `\\wsl.localhost\...` paths for EDA files.
+- Client builds, client-check copies, and plan/geometry scratch stay in
+  `build/.work` on the same Windows drive, keeping every EDA file inside the
+  Windows workspace.
+- A build writes into `build/.work`, runs the official build gates and `padcheck`,
+  writes the source lock, then replaces `hardware/<design.name>` and its lock only
+  after every step passes. Published files are normalized to mode `0644` so WSL
+  does not add executable-bit churn to Git.
+- Project host scripts run through Bun in WSL.
 
 ## Know what offline checks cover
 
@@ -192,7 +203,7 @@ pour only after EasyEDA Pro has generated and verified the fill.
 
 ## Keep generated data and secrets out of Git
 
-- `.mcp.json` can contain a local bridge bearer token. Keep it ignored.
+- `.mcp.json` can contain a local MCP or bridge bearer token. Keep it ignored.
 - Do not commit `build/`, temporary staging directories, or `*.tmp`.
 - Keep EDA source files on LF and declare that in `.gitattributes`.
 - Choose a root license before publishing your own design. The third-party skill

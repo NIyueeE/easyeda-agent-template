@@ -47,17 +47,18 @@ runner 标签为：
 runs-on: [self-hosted, linux, easyeda-pro]
 ```
 
-runner 需要 Linux 或 WSL 环境，并具备：
+runner 需要 WSL 环境，并具备：
 
-- 运行中的 EasyEDA Pro 桌面客户端 `4.1.94+`；
-- 已连接并允许外部交互的本地 bridge；
+- 位于 Windows 盘、从 `/mnt/<盘符>/` 访问的 runner checkout 工作区；
+- Windows 中运行中的 EasyEDA Pro 桌面客户端 `4.1.94+`，并开启本地 CLI bridge
+  和 MCP 服务；
 - Bun `1.5+` 和 `just`；
-- 对 `/mnt/c`、Windows Interop 和项目工作区的访问权限；
+- 对 `/mnt/<盘符>`、Windows Interop 和项目工作区的访问权限；
 - 可选仓库变量 `LCEDA_PRO_CLI`，用于指向真实客户端可执行文件。
 
 job 会运行 `just client-check`、`just verify` 和 `just review`。每次运行都会
-执行原生客户端检查、临时目录中的干净重建、包含 JavaScript lint 的全部离线检查
-和评审产物生成，然后上传包含工程报告和网表审计的 `client-review` artifact。
+执行原生客户端检查、`build/.work` 中的干净重建、包含 JavaScript lint 的全部离线
+检查和评审产物生成，然后上传包含工程报告和网表审计的 `client-review` artifact。
 最后一步会确认工作流没有改动工作树。
 
 自定义标签 `easyeda-pro` 已在 [`actionlint.yaml`](../.github/actionlint.yaml)

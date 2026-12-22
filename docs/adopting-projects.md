@@ -3,9 +3,10 @@
 > English | [简体中文](adopting-projects.zh.md)
 
 An existing EasyEDA Pro project can enter the declarative workflow through a
-guarded import. The process extracts a declarative source, rebuilds it in
-temporary storage, and compares the rebuilt result with the original `.eprj3`
-project. Inspection, extraction, and verification leave the source unchanged.
+guarded import. The process extracts a declarative source, rebuilds it under
+`build/.work` on the Windows drive, and compares the rebuilt result with the
+original `.eprj3` project. Inspection, extraction, and verification leave the
+source unchanged.
 
 ## Source modes
 
@@ -51,13 +52,14 @@ command removes any stale draft and exits nonzero.
 just verify-import path/to/MyBoard
 ```
 
-This command needs EasyEDA Pro. It rebuilds the extracted design in temporary
-storage and runs the official build gates, `padcheck`, and the stricter layout
-and DRC score thresholds. The build wrapper stages `design.json.libraries` for
-the vendored build script, restores LCSC, manufacturer, and value attributes, and
-runs the client's `importChanges` pass for designs without `ic` parts. The
-placement pass keeps the authored positions and preserves existing tracks and
-vias.
+This command requires the WSL Windows-drive host and a running Windows EasyEDA
+Pro client with its CLI bridge and MCP server enabled. It rebuilds the extracted
+design under `build/.work` on the same Windows drive and runs the official build
+gates, `padcheck`, and the stricter layout and DRC score thresholds. The build
+wrapper stages `design.json.libraries` for the vendored build script, restores
+LCSC, manufacturer, and value attributes, and runs the client's `importChanges`
+pass for designs without `ic` parts. The placement pass keeps the authored
+positions and preserves existing tracks and vias.
 
 The command then checks equality in both directions:
 

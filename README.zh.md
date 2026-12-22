@@ -11,6 +11,9 @@
 运行项目 JavaScript。根目录的 `justfile` 统一提供校验、脚本 lint、评审报告、
 客户端检查和打开工程等入口。
 
+支持的 EDA 宿主固定为“Windows 本地仓库 + WSL 操作”。Windows 运行启动了 CLI
+bridge 和 MCP 服务的 EasyEDA Pro；WSL 提供 Bun 并驱动全部项目命令。
+
 已有 `.eprj3` 工程可以通过受控导入进入声明式工作流。导入器会保留内嵌的符号和
 封装文档，重新构建工程，并在项目模型和设计投影都通过等价校验后才允许接管。
 
@@ -51,14 +54,18 @@
 
 ## 环境要求
 
-- Bun `1.5+`（CI 固定为 `1.5.0`）
+- 仓库位于 Windows 本地盘，并从 WSL 通过 `/mnt/<盘符>/...` 访问，例如
+  `C:\work\easyeda-agent-template` 和 `/mnt/c/work/easyeda-agent-template`
+- WSL 中安装 Bun `1.5+`（CI 固定为 `1.5.0`）
 - `just` `1.59+`（CI 固定为 `1.59.0`）
 - Git
-- 原生检查需要 EasyEDA Pro 桌面客户端 `4.1.94+`（已在 `4.1.128` 上验证）
+- 原生检查需要 Windows 中运行的 EasyEDA Pro `4.1.94+`，并开启本地 CLI bridge
+  和 MCP 服务（已在 `4.1.128` 上验证）
 
 ## 快速开始
 
-1. 在 GitHub 选择 `Use this template`，或直接克隆仓库。
+1. 在 GitHub 选择 `Use this template`，或把仓库克隆到 `C:\work\easyeda-agent-template`
+   这样的 Windows 本地目录，再从 WSL 打开 `/mnt/c/work/easyeda-agent-template`。
 2. 运行 `just hooks-install`，启用离线 pre-commit 检查。
 3. 修改 `design.json` 中的 `name`、器件、网络、板框、坐标和走线。
 4. 运行 `just geometry`，读取真实的符号引脚和封装焊盘。
@@ -79,11 +86,14 @@ just verify
 ```
 
 `just check` 不需要桌面客户端，覆盖脚本 lint、文档、全部离线 EasyEDA 门禁和
-导入往返自测。`build`、`verify` 和 `client-*` recipe 需要运行中的 EasyEDA Pro
-客户端。没有 `ic` 器件的构建会在离线输出之后补一次客户端 `importChanges`，
-再恢复原始布局并保留已有走线和过孔。当前路径桥接已在 WSL + Windows EasyEDA
-Pro 环境验证。在原生 Linux、macOS 或 Windows 上使用时，可能需要调整
-`scripts/easyeda-cli.js`。
+导入往返自测；它也可以在托管 Linux CI 中运行。
+
+`geometry`、`plan`、`build`、`verify`、`client-*`、`open`、`verify-import` 和
+`adopt-design` recipe 要求上述固定 WSL 宿主布局。仓库不在 `/mnt/<盘符>/` 下时，
+这些命令会直接失败；随后由 `just client-doctor` 检查 Windows 可执行文件和本地
+bridge。客户端暂存始终位于同一 Windows 盘的 `build/.work`。没有 `ic` 器件的
+构建会在离线输出之后补一次客户端 `importChanges`，再恢复原始布局并保留已有
+走线和过孔。
 
 要把已有 EasyEDA 工程接入这套流程，可以先运行
 `just inspect-project <path>`，再按照[接管指南](docs/adopting-projects.zh.md)
@@ -101,6 +111,8 @@ Pro 环境验证。在原生 Linux、macOS 或 Windows 上使用时，可能需�
 - 修改 `design.json` 后运行 `just sync-check`。它会校验覆盖 `design.json`
   和生成工程全部文件的 SHA-256 锁定文件。`just build` 会在构建成功后更新
   锁定文件，`just check` 已经包含这项检查。
+- 把仓库保留在 Windows 盘，不要把客户端暂存移回 `AppData\Local\Temp`。
+  `build/.work` 提供同样的失败回滚边界，同时避免跨文件系统复制。
 - `.eprj3`、`.esch2` 和 `.epcb2` 必须保持一行一条记录，并使用 LF 换行。
   Prettier 和普通 JSON 格式化器会破坏这种布局。
 - 让 EasyEDA Pro 把原理图导入 PCB。系统库构建会为 `ic` 器件执行导入；没有

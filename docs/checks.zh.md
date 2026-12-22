@@ -10,18 +10,21 @@ Bun 严格 lint；固定的 `vendor/` 快照不在检查范围内。
 
 ## 环境要求
 
-- Bun `1.5+`（CI 固定为 `1.5.0`）
+- 原生客户端命令要求仓库位于 Windows 盘，并从 WSL 通过 `/mnt/<盘符>/...`
+  访问
+- WSL 中安装 Bun `1.5+`（CI 固定为 `1.5.0`）
 - `just` `1.59+`（CI 固定为 `1.59.0`）
 - Git
-- 原生检查需要 EasyEDA Pro `4.1.94+`（已在 `4.1.128` 上验证）、运行中的桌面
-  会话，以及已连接并允许外部交互的本地 bridge
-- WSL 需要访问 `/mnt/c` 和 Windows Interop；可选 `LCEDA_PRO_CLI` 变量用于指向
-  客户端可执行文件
+- Windows 中运行的 EasyEDA Pro `4.1.94+`，并开启本地 CLI bridge 和 MCP 服务
+  （已在 `4.1.128` 上验证）
+- 可选的 `LCEDA_PRO_CLI` 变量，用 `/mnt/<盘符>/...` 路径指向 Windows 可执行
+  文件
 
 ## 离线检查
 
 `just check` 运行 `just lint-js`、`just docs-check` 以及下表全部设计门禁。这些
-命令都不会启动 EasyEDA Pro。
+命令都不会启动 EasyEDA Pro。离线检查也可以在托管 Linux CI 中运行，不需要满足
+Windows 盘客户端宿主布局。
 
 | 命令 | 检查内容 |
 | --- | --- |
@@ -49,14 +52,14 @@ Bun 严格 lint；固定的 `vendor/` 快照不在检查范围内。
 `just build` 从 `design.json` 生成 `.eprj3` 工程。下面这些命令执行反方向转换，
 把已有 `.eprj3` 工程转换成受控的 `design.json`。`just inspect-project` 和
 `just extract-design` 可以离线运行；`just verify-import` 和
-`just adopt-design` 需要 EasyEDA Pro。完整约定见
-[接管已有工程](adopting-projects.zh.md)。
+`just adopt-design` 需要 WSL Windows 盘宿主布局和运行中的 EasyEDA Pro。完整约定
+见[接管已有工程](adopting-projects.zh.md)。
 
 | 命令 | 作用 |
 | --- | --- |
 | `just inspect-project <project>` | 在不修改源工程的情况下写入 `build/import/<name>/project-model.json` 和 `report.md` |
 | `just extract-design <project>` | 只有在全部特性都能表达时才写入 `design.json` 草稿 |
-| `just verify-import <project>` | 在临时目录重建、执行严格门禁，并与源工程比较语义 |
+| `just verify-import <project>` | 在 Windows 盘的 `build/.work` 中重建、执行严格门禁，并与源工程比较语义 |
 | `just adopt-design <project>` | 验证、备份当前文件、写入 `design.json`，并发布工程和锁定文件 |
 
 如果工程包含不支持的特性，继续把 `.eprj3` 工程作为原生源。
@@ -81,15 +84,17 @@ Bun 严格 lint；固定的 `vendor/` 快照不在检查范围内。
 | --- | --- |
 | `just geometry` | 从官方库输出符号引脚、封装焊盘、旋转、尺寸和绝对坐标 |
 | `just plan` | 校验声明的设计并输出构建计划，不写入文件 |
-| `just build` | 在临时目录重建、提供内嵌库、运行官方构建门禁、`padcheck` 和客户端导入，再发布 `hardware/<design.name>` 及其锁定文件 |
-| `just verify` | 先运行 `just check`，再在临时目录从 `design.json` 执行干净构建并验证，不发布结果 |
-| `just client-doctor` | 检查 EasyEDA Pro 版本和 bridge 连接 |
+| `just build` | 在 `build/.work` 中重建、提供内嵌库、运行官方构建门禁、`padcheck` 和客户端导入，再发布 `hardware/<design.name>` 及其锁定文件 |
+| `just verify` | 先运行 `just check`，再在 `build/.work` 中从 `design.json` 执行干净构建并验证，不发布结果 |
+| `just client-doctor` | 检查 WSL 宿主布局、Windows 可执行文件、EasyEDA Pro 版本和 bridge 连接 |
 | `just client-check` | 运行 `just client-doctor`、原生原理图 DRC、网表导出和原生 PCB DRC |
 | `just open` | 在可见的 EasyEDA Pro GUI 中打开生成的 `.eprj3` 工程 |
 
-在 WSL 中，构建会把客户端工作复制到 Windows 可访问的本地磁盘，再把完成后的
-工程复制回仓库。在所有平台上，构建都会先检查临时工程，再替换 `hardware/`
-中的上一版工程和源锁定文件。客户端构建会解析系统库 `ic` 器件、放置符号，并执行
+客户端命令要求 WSL、位于 `/mnt/<盘符>/` 的仓库、Bun `1.5+` 和 Windows
+EasyEDA Pro 可执行文件。`just client-doctor` 会检查版本，并针对运行中的 Windows
+客户端验证本地 CLI bridge；MCP 会话使用同一个 EasyEDA Pro 实例。构建把工作内容
+暂存在同一 Windows 盘的 `build/.work`，先检查临时工程，再替换 `hardware/` 中的
+上一版工程和源锁定文件。客户端构建会解析系统库 `ic` 器件、放置符号，并执行
 客户端的 `importChanges` 操作。没有 `ic` 器件的构建会在离线输出之后补跑同一步，
 再恢复设计中的位置，并保留已有走线和过孔。
 
@@ -118,8 +123,9 @@ edit design.json
 和 `just`，运行 `just check` 和 `just review`，上传评审文件，并确认工作树保持
 干净。`just check` 已包含 Bun lint 和导入自测。这个 job 不访问 EasyEDA Pro。
 [`client-check.yml`](../.github/workflows/client-check.yml) 只能手动触发，目标
-runner 带有 `easyeda-pro` 标签。每次运行都会执行原生客户端检查、干净重建、
-全部离线检查和评审产物生成，然后上传工程报告和审计包。runner 配置见
+runner 带有 `easyeda-pro` 标签，并且 checkout 工作区要配置在 `/mnt/<盘符>/`
+下的 Windows 盘。每次运行都会执行原生客户端检查、干净重建、全部离线检查和
+评审产物生成，然后上传工程报告和审计包。runner 配置见
 [GitHub Actions](github-actions.zh.md)。
 
 ## 检查失败时

@@ -16,16 +16,20 @@ default: check
 _require-bun:
     @command -v "{{bun_bin}}" >/dev/null || { echo "bun is required (set BUN to override)" >&2; exit 1; }
 
+# Require WSL, a Windows-drive repository, Bun 1.5+, and the Windows EasyEDA Pro executable.
+_require-host: _require-bun
+    @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/check-host.js
+
 # Print resolved symbol pin and footprint pad geometry.
-geometry: _require-bun
+geometry: _require-host
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/build-project.js --geometry
 
 # Validate the design without writing generated files.
-plan: _require-bun
+plan: _require-host
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/build-project.js --plan
 
-# Rebuild in temporary storage, then publish the project and lock after the official gates and padcheck pass.
-build: _require-bun
+# Rebuild under build/.work, then publish the project and lock after the official gates and padcheck pass.
+build: _require-host
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/build-project.js --build
 
 # Run the official eprj3 format and reference validator.
@@ -85,8 +89,8 @@ hooks-install:
     @git config core.hooksPath .githooks
     @echo "Installed Git hooks from .githooks."
 
-# Run every offline check, then rebuild from design.json in temporary storage without publishing.
-verify: check
+# Run every offline check, then rebuild from design.json under build/.work without publishing.
+verify: _require-host check
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/build-project.js --verify
 
 # Inspect an existing .eprj3 project and write its semantic model under build/import/.
@@ -97,20 +101,20 @@ inspect-project project: _require-bun
 extract-design project: _require-bun
     @{{bun_bin}} scripts/import-project.js extract "{{project}}"
 
-# Rebuild an extracted design in temporary storage and compare it with the source .eprj3 project.
-verify-import project: _require-bun
+# Rebuild an extracted design under build/.work and compare it with the source .eprj3 project.
+verify-import project: _require-host
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/import-project.js verify "{{project}}"
 
 # Verify and atomically adopt an .eprj3 project as design.json and hardware/<name>.
-adopt-design project: _require-bun
+adopt-design project: _require-host
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/import-project.js adopt "{{project}}"
 
 # Verify the desktop bridge and minimum supported EasyEDA Pro version.
-client-doctor: _require-bun
+client-doctor: _require-host
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" LCEDA_PRO_CLI="{{client_wrapper}}" {{bun_bin}} {{skill_dir}}/scripts/eda.js doctor
 
-# Copy the generated project to a Windows-visible staging directory on WSL.
-_client-sync: _require-bun sync-check
+# Copy the generated project to the Windows-drive staging directory under build/.work.
+_client-sync: _require-host sync-check
     @{{bun_bin}} scripts/client-project.js
 
 # Run EasyEDA Pro's native schematic DRC.
@@ -131,5 +135,5 @@ client-check: client-doctor client-sch-drc client-netlist client-pcb-drc
     @echo "EasyEDA Pro client checks passed."
 
 # Open the project in the visible EasyEDA Pro GUI.
-open: _require-bun sync-check
+open: _require-host sync-check
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" "{{client_wrapper}}" open --path '{{project_dir}}/{{project_name}}.eprj3' --headless false

@@ -2,7 +2,10 @@
 
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, join, resolve, sep } from "node:path";
-import { clientStageProjectDir } from "./lib/client-stage.js";
+import {
+  assertWindowsDrivePath,
+  clientStageProjectDir,
+} from "./lib/client-stage.js";
 
 const root = resolve(import.meta.dir, "..");
 const design = JSON.parse(readFileSync(join(root, "design.json"), "utf8"));
@@ -19,9 +22,10 @@ if (process.argv.includes("--print")) {
   process.exit(0);
 }
 
-const source = process.env.EASYEDA_SOURCE_PROJECT
-  ? resolve(process.env.EASYEDA_SOURCE_PROJECT)
-  : join(root, "hardware", projectName);
+assertWindowsDrivePath(root, "repository");
+assertWindowsDrivePath(target, "client staging directory");
+
+const source = join(root, "hardware", projectName);
 
 if (!existsSync(source)) {
   console.error(`Generated project not found: ${source}`);

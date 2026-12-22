@@ -1,51 +1,27 @@
-import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-export function findWindowsTemp() {
-  const usersRoot = "/mnt/c/Users";
-  if (!existsSync(usersRoot)) {
-    return null;
-  }
+const WINDOWS_DRIVE_PATH = /^\/mnt\/[a-z]\//iu;
 
-  const preferred = join(
-    usersRoot,
-    "Administrator",
-    "AppData",
-    "Local",
-    "Temp",
-  );
-  if (existsSync(preferred)) {
-    return preferred;
-  }
+export function isWindowsDrivePath(value) {
+  return WINDOWS_DRIVE_PATH.test(`${resolve(value)}/`);
+}
 
-  const ignored = new Set([
-    "All Users",
-    "Default",
-    "Default User",
-    "Public",
-    "desktop.ini",
-  ]);
-  for (const name of readdirSync(usersRoot)) {
-    if (ignored.has(name)) {
-      continue;
-    }
-    const candidate = join(usersRoot, name, "AppData", "Local", "Temp");
-    if (existsSync(candidate)) {
-      return candidate;
-    }
+export function assertWindowsDrivePath(value, label = "workspace") {
+  const absolute = resolve(value);
+  if (!isWindowsDrivePath(absolute)) {
+    throw new Error(
+      `EasyEDA client work requires the ${label} on a Windows drive, ` +
+        `for example C:\\work\\easyeda-agent-template accessed as ` +
+        `/mnt/c/work/easyeda-agent-template (got ${absolute}).`,
+    );
   }
+  return absolute;
+}
 
-  return null;
+export function windowsWorkDir(root) {
+  return join(resolve(root), "build", ".work");
 }
 
 export function clientStageProjectDir(root, projectName) {
-  if (process.env.EASYEDA_CLIENT_PROJECT_DIR) {
-    return resolve(process.env.EASYEDA_CLIENT_PROJECT_DIR);
-  }
-
-  const windowsTemp = findWindowsTemp();
-  const base = windowsTemp
-    ? join(windowsTemp, "easyeda-agent-projects")
-    : join(root, "build", "client-stage");
-  return join(base, projectName);
+  return join(windowsWorkDir(root), "client-stage", projectName);
 }

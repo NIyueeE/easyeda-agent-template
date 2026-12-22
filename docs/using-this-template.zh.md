@@ -10,6 +10,18 @@
 grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exclude-dir=vendor
 ```
 
+## 宿主布局
+
+客户端命令假定下面这套固定布局：
+
+- 仓库位于 Windows 本地盘，并从 WSL 通过 `/mnt/<盘符>/...` 打开；
+- EasyEDA Pro `4.1.94+` 在 Windows 中运行，并开启本地 CLI bridge 和 MCP 服务；
+- WSL 中提供 Bun `1.5+` 和 `just`。
+
+`just client-doctor` 会在原生操作前检查 WSL 布局、Windows 可执行文件和 CLI
+bridge。供代理访问的 EasyEDA Pro 必须已经启动 MCP 服务。`just check` 和
+`just review` 等离线命令仍可在托管 Linux CI 中运行。
+
 ## 改名清单
 
 | # | 文件 | 要改什么 |
@@ -18,7 +30,7 @@ grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exc
 | 2 | `hardware/example-env-sensor/` | `just build` 生成自己的工程后，删除示例工程及其 `.lock.json` 文件 |
 | 3 | `README.md` / `README.zh.md` | 标题、截图、功能列表、文档链接和许可说明 |
 | 4 | `.github/workflows/client-check.yml` | 调整自托管 runner 的标签和 `LCEDA_PRO_CLI` |
-| 5 | `scripts/easyeda-cli.js` | 根据宿主平台调整 Windows 可执行文件查找或 WSL 路径转换 |
+| 5 | `scripts/easyeda-cli.js` | 保持不改；EasyEDA Pro 不在默认 Windows 路径时设置 `LCEDA_PRO_CLI` |
 | 6 | `LICENSE` | 发布自己的设计或项目前，在根目录补充许可证 |
 | 7 | `vendor/easyeda-eprj3-skill/UPSTREAM.md` | 只有主动更换固定 upstream skill 版本时才更新 |
 
@@ -27,7 +39,7 @@ grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exc
 `scripts/lib/easyeda-library-preload.js`、`scripts/lib/project-metadata.js`、
 `scripts/build-project.js`、`scripts/import-project.js`、
 `scripts/lib/project-model.js`、`scripts/test-import.js`、`scripts/review.js`、
-`scripts/client-project.js`、`.githooks/pre-commit`、
+`scripts/client-project.js`、`scripts/check-host.js`、`.githooks/pre-commit`、
 `.github/workflows/ci.yml` 和 `.gitattributes`。构建脚本会从 `design.json`
 推导硬件工程目录。
 
@@ -49,6 +61,8 @@ just adopt-design path/to/MyBoard
 设计投影。只有验证通过后，接管流程才会写入设计源和生成工程。包含不支持特性的
 工程继续以 `.eprj3` 作为原生源。详见[接管已有工程](adopting-projects.zh.md)。
 
+检查和提取可以离线运行。验证和接管需要上面要求的 WSL Windows 盘宿主布局。
+
 ## 改完之后
 
 ```bash
@@ -64,12 +78,12 @@ just verify
 ```
 
 `just check` 不需要桌面客户端，负责运行 Bun lint、文档检查、源锁定、全部离线
-门禁和导入自测。`just build` 在临时目录运行官方构建和 `padcheck`、提供内嵌库、
-恢复元数据，并为没有 `ic` 器件的设计补跑客户端 `importChanges`。只有全部检查
-通过后，它才会替换 `hardware/<design.name>` 及其锁定文件。`just review` 会把
-官方工程报告和网表审计包写入 `build/`。`just client-check` 执行原生客户端检查，
-`just verify` 运行全部离线检查，并在临时目录执行一次干净客户端构建。所有命令及
-环境要求见[检查](checks.zh.md)。
+门禁和导入自测。`just build` 在 Windows 盘的 `build/.work` 中运行官方构建和
+`padcheck`、提供内嵌库、恢复元数据，并为没有 `ic` 器件的设计补跑客户端
+`importChanges`。只有全部检查通过后，它才会替换 `hardware/<design.name>` 及其
+锁定文件。`just review` 会把官方工程报告和网表审计包写入 `build/`。
+`just client-check` 执行原生客户端检查，`just verify` 运行全部离线检查，并在
+`build/.work` 中执行一次干净客户端构建。所有命令及环境要求见[检查](checks.zh.md)。
 
 ## 日常开发
 
@@ -82,6 +96,8 @@ just verify
   并排除固定的 `vendor/` 快照；`just check` 已经包含它。
 - 每次设计改动后运行 `just check`。需要验证原生客户端路径时，运行
   `just client-check`。
+- 启动 EasyEDA Pro 并开启 MCP 和本地 bridge 后，运行 `just client-doctor`；
+  Windows 可执行文件路径变化时也要重新运行。
 - 英文和中文文档要在同一次改动中同步更新，然后运行 `just docs-check`。
   `just check` 已经包含这道检查。
 - 生成的 `.eprj3`、`.esch2`、`.epcb2`、`.ecfg` 和 `.evar` 保持按行记录并使用

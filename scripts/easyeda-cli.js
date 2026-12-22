@@ -18,32 +18,33 @@ function toWindowsPath(input) {
     return input;
   }
 
-  const mountMatch = input.match(/^\/mnt\/([a-zA-Z])\/(.*)$/u);
-  if (mountMatch) {
-    return `${mountMatch[1].toUpperCase()}:\\${mountMatch[2].replaceAll("/", "\\")}`;
-  }
-
-  if (/^[a-zA-Z]:[\\/]/u.test(input) || input.startsWith("\\\\")) {
+  if (/^[a-zA-Z]:[\\/]/u.test(input)) {
     return input;
   }
 
   const absolute = resolve(input);
-  const converted = spawnSync("wslpath", ["-w", absolute], {
-    encoding: "utf8",
-  });
-  if (converted.status === 0 && converted.stdout.trim()) {
-    return converted.stdout.trim();
+  const mountMatch = absolute.match(/^\/mnt\/([a-zA-Z])\/(.*)$/u);
+  if (mountMatch) {
+    return `${mountMatch[1].toUpperCase()}:\\${mountMatch[2].replaceAll("/", "\\")}`;
   }
 
-  return absolute;
+  throw new Error(
+    `EasyEDA client paths must be on a Windows drive (got ${absolute}). ` +
+      "Keep the repository under /mnt/<drive>/ and pass Windows paths or /mnt/<drive>/ paths.",
+  );
 }
 
 const args = process.argv.slice(2);
-for (let index = 0; index < args.length - 1; index += 1) {
-  if (args[index] === "--path" || args[index] === "--code-file") {
-    args[index + 1] = toWindowsPath(args[index + 1]);
-    index += 1;
+try {
+  for (let index = 0; index < args.length - 1; index += 1) {
+    if (args[index] === "--path" || args[index] === "--code-file") {
+      args[index + 1] = toWindowsPath(args[index + 1]);
+      index += 1;
+    }
   }
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
 }
 
 const result = spawnSync(realCli, args, {

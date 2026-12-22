@@ -11,6 +11,21 @@ references to the template or example project:
 grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exclude-dir=vendor
 ```
 
+## Host layout
+
+Client commands assume one host layout:
+
+- the repository sits on a Windows local drive and is opened from WSL under
+  `/mnt/<drive>/...`;
+- EasyEDA Pro `4.1.94+` runs in Windows with its local CLI bridge and MCP server
+  enabled;
+- Bun `1.5+` and `just` are available in WSL.
+
+`just client-doctor` checks the WSL layout, Windows executable, and CLI bridge
+before native work. EasyEDA Pro must already be running with MCP enabled for
+agent access. Offline checks such as `just check` and `just review` can still run
+in hosted Linux CI.
+
 ## Rename checklist
 
 | # | File | What to change |
@@ -19,7 +34,7 @@ grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exc
 | 2 | `hardware/example-env-sensor/` | Remove the sample project and its `.lock.json` file after `just build` creates your own project |
 | 3 | `README.md` / `README.zh.md` | Title, screenshots, feature list, documentation links, and license text |
 | 4 | `.github/workflows/client-check.yml` | Adjust runner labels and `LCEDA_PRO_CLI` for your self-hosted runner |
-| 5 | `scripts/easyeda-cli.js` | Adjust Windows executable lookup or WSL path conversion for your host platform |
+| 5 | `scripts/easyeda-cli.js` | Leave unchanged; set `LCEDA_PRO_CLI` if EasyEDA Pro is installed outside the default Windows path |
 | 6 | `LICENSE` | Add a root license before publishing your own design or project |
 | 7 | `vendor/easyeda-eprj3-skill/UPSTREAM.md` | Update only when you deliberately change the pinned upstream skill revision |
 
@@ -29,8 +44,9 @@ Files that normally need no edit: `justfile`, `bunfig.toml`,
 `scripts/lib/project-metadata.js`, `scripts/build-project.js`,
 `scripts/import-project.js`, `scripts/lib/project-model.js`,
 `scripts/test-import.js`, `scripts/review.js`, `scripts/client-project.js`,
-`.githooks/pre-commit`, `.github/workflows/ci.yml`, and `.gitattributes`. The
-build scripts derive the hardware directory from `design.json`.
+`scripts/check-host.js`, `.githooks/pre-commit`,
+`.github/workflows/ci.yml`, and `.gitattributes`. The build scripts derive the
+hardware directory from `design.json`.
 
 ## Starting from an existing project
 
@@ -53,6 +69,9 @@ design projection. Adoption writes the source and generated project only after
 verification passes. Projects with unsupported features keep `.eprj3` as their
 native source. See [Adopting existing projects](adopting-projects.md).
 
+Inspection and extraction run offline. Verification and adoption require the
+Windows-drive WSL host described above.
+
 ## After renaming
 
 ```bash
@@ -69,13 +88,14 @@ just verify
 
 `just check` runs the Bun lint pass, documentation checks, the source lock, every
 offline gate, and the importer self-test without the desktop client. `just build`
-runs the official build and `padcheck` in temporary storage, stages embedded
-libraries, restores metadata, and runs the client `importChanges` pass for designs
-without `ic` parts. It replaces `hardware/<design.name>` and its lock only after
-every check passes. `just review` writes an official project report and netlist
-audit package under `build/`. `just client-check` runs the native client checks,
-and `just verify` runs every offline check plus a clean client build in temporary
-storage. See [Checks](checks.md) for every command and its requirements.
+runs the official build and `padcheck` in `build/.work` on the Windows drive,
+stages embedded libraries, restores metadata, and runs the client `importChanges`
+pass for designs without `ic` parts. It replaces `hardware/<design.name>` and its
+lock only after every check passes. `just review` writes an official project
+report and netlist audit package under `build/`. `just client-check` runs the
+native client checks, and `just verify` runs every offline check plus a clean
+client build in `build/.work`. See [Checks](checks.md) for every command and its
+requirements.
 
 ## Daily development
 
@@ -89,6 +109,8 @@ storage. See [Checks](checks.md) for every command and its requirements.
   it.
 - Run `just check` after every design change. Run `just client-check` when you
   need to exercise the native client path.
+- Run `just client-doctor` after starting EasyEDA Pro with MCP and its local
+  bridge enabled, or whenever the Windows executable path changes.
 - Update both English and Chinese documentation in the same change, then run
   `just docs-check`, which is also part of `just check`.
 - Keep generated `.eprj3`, `.esch2`, `.epcb2`, `.ecfg`, and `.evar` files

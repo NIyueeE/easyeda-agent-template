@@ -3,8 +3,8 @@
 > [English](adopting-projects.md) | 简体中文
 
 已有 EasyEDA Pro 工程可以通过受控导入进入声明式工作流。流程会提取声明式
-设计源，在临时目录重新构建，并把重建结果与原始 `.eprj3` 工程比较。检查、
-提取和验证都不会修改源工程。
+设计源，在 Windows 盘的 `build/.work` 中重新构建，并把重建结果与原始 `.eprj3`
+工程比较。检查、提取和验证都不会修改源工程。
 
 ## 三种源模式
 
@@ -47,11 +47,12 @@ just extract-design path/to/MyBoard
 just verify-import path/to/MyBoard
 ```
 
-这个命令需要 EasyEDA Pro。它会在临时目录重建提取出的设计，运行官方构建门禁、
-`padcheck` 以及更严格的布局和 DRC 分数门槛。构建封装会把
-`design.json.libraries` 提供给随仓库分发的构建脚本，恢复 LCSC、制造商和值属性，
-并为没有 `ic` 器件的设计补跑客户端 `importChanges`。布局回放会恢复原始位置，
-同时保留已有走线和过孔。
+这个命令需要 WSL Windows 盘宿主布局，以及 Windows 中运行并开启 CLI bridge 和
+MCP 服务的 EasyEDA Pro。它会在同一 Windows 盘的 `build/.work` 中重建提取出的
+设计，运行官方构建门禁、`padcheck` 以及更严格的布局和 DRC 分数门槛。构建封装会
+把 `design.json.libraries` 提供给随仓库分发的构建脚本，恢复 LCSC、制造商和值
+属性，并为没有 `ic` 器件的设计补跑客户端 `importChanges`。布局回放会恢复原始
+位置，同时保留已有走线和过孔。
 
 随后命令会在两个方向检查等价：
 

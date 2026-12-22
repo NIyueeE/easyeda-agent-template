@@ -2,6 +2,21 @@
 
 This repository is a Git-friendly EasyEDA Pro hardware project.
 
+## Host layout
+
+- Keep the repository on a Windows local drive, for example
+  `C:\work\easyeda-agent-template`, and work on it from WSL at
+  `/mnt/c/work/easyeda-agent-template`. Client commands fail when the repository
+  is outside `/mnt/<drive>/`.
+- Windows must run EasyEDA Pro `4.1.94+` with its local CLI bridge and MCP server
+  enabled. Project commands use the official CLI bridge against the same desktop
+  client; agent sessions use the MCP server.
+- WSL must provide Bun `1.5+` and `just`. Every project-maintained JavaScript file
+  runs through Bun.
+- Offline checks may run on Linux CI with `clientImport` disabled. Do not add a
+  WSL `/home` or `AppData/Local/Temp` staging fallback for EasyEDA client
+  commands.
+
 ## Source of truth
 
 - Edit `design.json` for declarative projects; treat `hardware/<design.name>`
@@ -32,11 +47,16 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
 - Bun `1.5+` is required for the built-in linter. `just lint-js` runs `bun lint
   --max-warnings 0` over every project-maintained JavaScript file; the pinned
   `vendor/` snapshot is excluded from that lint target.
-- Keep JavaScript entry points executable via `bun` and keep paths portable
-  through `scripts/project-info.js` and `scripts/lib/client-stage.js`.
+- Keep JavaScript entry points executable via `bun`. Use
+  `scripts/project-info.js` and `scripts/lib/client-stage.js` for project paths
+  and Windows-drive staging.
 
 ## EasyEDA Pro
 
+- Run `just client-doctor` to verify the WSL host layout, Windows EasyEDA Pro
+  executable, local bridge, and supported client version. `just build`,
+  `verify`, `plan`, `geometry`, `client-*`, `open`, and import verification all
+  require this same host layout.
 - Prefer official system-library devices (`ic` + `lcsc`) over hand-written
   symbols and footprints when creating a new design. For imported projects,
   preserve the embedded symbol and footprint documents instead of resolving by
@@ -56,6 +76,9 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
   `return` so it stays compatible with both the client and Bun lint.
 - Never close or abort a user-owned EasyEDA Pro session. CLI-created sessions
   are headless and must be closed by the script that opened them.
+- Stage client builds and client-check copies under `build/.work` on the same
+  Windows drive as the repository. Do not restore `AppData/Local/Temp` or Linux
+  `/tmp` staging for EasyEDA project files.
 
 ## File hygiene
 
@@ -64,7 +87,7 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
   records and must stay LF-only.
 - Do not commit `build/`, `.tmp/`, `vendor/easyeda-eprj3-skill/tmp/`, or local
   EasyEDA client configuration.
-- Do not commit `.mcp.json`; it can contain a local bridge token.
+- Do not commit `.mcp.json`; it can contain a local MCP or bridge token.
 - Keep `design.json` and generated project data in sync by rebuilding, never by
   editing both sides independently.
 
@@ -87,8 +110,9 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
 - Do not claim manufacturing readiness from local checks alone. Native client
   DRC, stackup, copper pours, assembly space, and Gerber review remain separate
   sign-off steps.
-- The build writes to temporary storage and replaces `hardware/<design.name>`
-  and its sidecar lock only after the official build checks and `padcheck` pass.
+- The build writes to `build/.work` on the Windows drive and replaces
+  `hardware/<design.name>` and its sidecar lock only after the official build
+  checks and `padcheck` pass.
   Keep that publish boundary when changing build scripts.
 - A `D006` warning can be intentional when the design explains why it uses routed
   returns instead of a pour; record the reason or add a verified copper pour

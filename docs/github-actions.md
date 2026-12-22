@@ -51,15 +51,17 @@ runs-on: [self-hosted, linux, easyeda-pro]
 
 The runner needs a Linux or WSL environment with:
 
-- a running EasyEDA Pro desktop client `4.1.94+`;
-- a connected local bridge with external interaction enabled;
+- WSL and a checkout workspace configured on a Windows drive under
+  `/mnt/<drive>/`;
+- a running EasyEDA Pro desktop client `4.1.94+` in Windows with its local CLI
+  bridge and MCP server enabled;
 - Bun `1.5+` and `just`;
-- access to `/mnt/c`, Windows Interop, and the project workspace;
+- access to `/mnt/<drive>`, Windows Interop, and the project workspace;
 - an optional repository variable `LCEDA_PRO_CLI` that points to the real client
   executable.
 
 The job runs `just client-check`, `just verify`, and `just review`. Each run executes
-native client checks, a clean rebuild in temporary storage, all offline checks
+native client checks, a clean rebuild under `build/.work`, all offline checks
 including JavaScript lint, and review generation. It uploads a `client-review`
 artifact with the project report and netlist audit. The final step checks that the
 workflow left the working tree clean.

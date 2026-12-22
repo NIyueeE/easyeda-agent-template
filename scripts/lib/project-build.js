@@ -8,9 +8,11 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { findWindowsTemp } from "./client-stage.js";
+import {
+  assertWindowsDrivePath,
+  windowsWorkDir,
+} from "./client-stage.js";
 import { patchGeneratedProjectMetadata } from "./project-metadata.js";
 
 const require = createRequire(import.meta.url);
@@ -199,17 +201,28 @@ export function buildProjectToTemp({
   quiet = false,
   clientImport = true,
 }) {
+  if (clientImport) {
+    assertWindowsDrivePath(root, "repository");
+  }
   const scripts = join(root, "vendor", "easyeda-eprj3-skill", "scripts");
-  const windowsTemp = findWindowsTemp();
-  const runRoot = windowsTemp
-    ? join(windowsTemp, prefix, `run-${process.pid}-${Date.now()}`)
-    : join(root, "build", ".work", `run-${process.pid}-${Date.now()}`);
+  const runRoot = join(
+    windowsWorkDir(root),
+    prefix,
+    `run-${process.pid}-${Date.now()}`,
+  );
   const targetDir = join(runRoot, projectName);
 
   mkdirSync(dirname(reportFile), { recursive: true });
   mkdirSync(dirname(targetDir), { recursive: true });
   const libraryDir = stageCustomLibraries(designFile, runRoot);
-  const buildEnv = libraryDir ? { EASYEDA_CUSTOM_LIBRARY_DIR: libraryDir } : {};
+  const tempDir = join(runRoot, "tmp");
+  mkdirSync(tempDir, { recursive: true });
+  const buildEnv = {
+    TMPDIR: tempDir,
+    TEMP: tempDir,
+    TMP: tempDir,
+    ...(libraryDir ? { EASYEDA_CUSTOM_LIBRARY_DIR: libraryDir } : {}),
+  };
 
   let exitCode = 0;
   const run = (name, args, extraEnv = {}) => {
@@ -292,11 +305,21 @@ export function buildProjectToTemp({
 }
 
 export function runDesignCommand({ root, designFile, projectName, args }) {
+  assertWindowsDrivePath(root, "repository");
   const scripts = join(root, "vendor", "easyeda-eprj3-skill", "scripts");
-  const libraryRoot = mkdtempSync(join(tmpdir(), "easyeda-design-"));
+  const workDir = windowsWorkDir(root);
+  mkdirSync(workDir, { recursive: true });
+  const libraryRoot = mkdtempSync(join(workDir, "design-"));
   try {
     const libraryDir = stageCustomLibraries(resolve(designFile), libraryRoot);
-    const env = libraryDir ? { EASYEDA_CUSTOM_LIBRARY_DIR: libraryDir } : {};
+    const tempDir = join(libraryRoot, "tmp");
+    mkdirSync(tempDir, { recursive: true });
+    const env = {
+      TMPDIR: tempDir,
+      TEMP: tempDir,
+      TMP: tempDir,
+      ...(libraryDir ? { EASYEDA_CUSTOM_LIBRARY_DIR: libraryDir } : {}),
+    };
     return runProjectCommand(
       root,
       [

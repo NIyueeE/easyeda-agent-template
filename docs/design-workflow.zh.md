@@ -129,19 +129,28 @@ Prettier 和普通 JSON 格式化器会破坏这种布局。请保持一行一�
 - 电源和地 flag 需要一段短导线，或者落在导线端点上。flag 没有连接时，ERC
   会把对应电源网络报告为缺少 flag。
 
-## 在 WSL 与 Windows 客户端之间桥接
+## 使用固定的 WSL 宿主布局
 
-工作区可以在 WSL 的 `/home/...` 中，EasyEDA Pro 则作为 Windows 应用运行。官方
-CLI 会把路径传给 Windows 进程，因此项目增加了小型路径桥：
+支持的 EDA 宿主固定如下：
 
-- `/mnt/c/...` 路径转换为 `C:\...`。
-- WSL 路径通过 `wslpath -w` 转成 Windows 可访问的路径。
-- 客户端构建和检查工作在 Windows 本地临时目录中运行。在无头会话中，Electron
-  对本地磁盘的支持比 UNC 路径稳定。
-- 构建会先写入临时目录，执行官方构建门禁和 `padcheck`，写入源锁定文件，全部
-  通过后一起替换 `hardware/<design.name>` 及其锁定文件。发布后的文件权限统一为
-  `0644`，避免 WSL 复制结果在 Git 中产生可执行位变化。
-- 项目宿主脚本仍通过 Bun 运行。
+- 把仓库放在 Windows 本地盘，例如 `C:\work\easyeda-agent-template`，再从 WSL
+  通过 `/mnt/c/work/easyeda-agent-template` 打开。
+- 在 Windows 中运行 EasyEDA Pro `4.1.94+`，并开启本地 CLI bridge 和 MCP 服务。
+  `just` 目标通过 CLI bridge 操作同一个客户端，代理会话通过 MCP 服务操作它。
+- 在 WSL 中运行 Bun `1.5+` 和 `just`。仓库不在 `/mnt/<盘符>/` 下时，客户端命令
+  会直接失败。
+
+路径桥只接受 Windows 盘路径：
+
+- `/mnt/<盘符>/...` 路径在传给 Windows 客户端前转换为 `C:\...`。
+- UNC 形式的 WSL 路径会被拒绝，EasyEDA Pro 不会收到指向 EDA 文件的
+  `\\wsl.localhost\...` 路径。
+- 客户端构建、客户端检查副本以及 `plan`/`geometry` 临时文件都保存在同一 Windows
+  盘的 `build/.work`，所有 EDA 文件都留在 Windows 工作区内。
+- 构建会先写入 `build/.work`，执行官方构建门禁和 `padcheck`，写入源锁定文件，
+  全部通过后一起替换 `hardware/<design.name>` 及其锁定文件。发布后的文件权限
+  统一为 `0644`，避免 WSL 产生可执行位变化。
+- 项目宿主脚本通过 WSL 中的 Bun 运行。
 
 ## 了解离线检查的覆盖范围
 
@@ -170,7 +179,7 @@ CLI 会把路径传给 Windows 进程，因此项目增加了小型路径桥：
 
 ## 不把生成数据和密钥提交到 Git
 
-- `.mcp.json` 可能包含本地桥接 bearer token，请保持忽略。
+- `.mcp.json` 可能包含本地 MCP 或桥接 bearer token，请保持忽略。
 - 不要提交 `build/`、临时 staging 目录或 `*.tmp`。
 - EDA 源文件使用 LF 换行，并在 `.gitattributes` 中声明。
 - 发布自己的设计前先选择根目录许可证。第三方 skill 的 MIT 许可仍保存在

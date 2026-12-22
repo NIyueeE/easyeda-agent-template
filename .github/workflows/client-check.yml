@@ -17,7 +17,6 @@ jobs:
     timeout-minutes: 30
     env:
       LCEDA_PRO_CLI: ${{ vars.LCEDA_PRO_CLI || '/mnt/c/Program Files/easyeda-pro/easyeda-pro.exe' }}
-      EASYEDA_CLIENT_PROJECT_DIR: ${{ vars.EASYEDA_CLIENT_PROJECT_DIR }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
