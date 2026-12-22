@@ -1,10 +1,22 @@
 # Design workflow notes
 
-[English](design-workflow.md) | [简体中文](design-workflow.zh.md)
+> English | [简体中文](design-workflow.zh.md)
 
 EasyEDA Pro `.eprj3` projects store source data as a directory of line-oriented
 text files. The workflow below was verified with EasyEDA Pro 4.1.128 and focuses on
 repeatable generation and checks that catch real connectivity errors.
+
+## Example project
+
+The included project is a routed 5 V LED indicator:
+
+- 2-pin, 2.54 mm through-hole power input `J1`
+- 330 Ω, 0603 current-limiting resistor `R1`
+- Red 0603 LED `D1`
+- Two-layer board, 1150 × 500 mil (29.21 × 12.70 mm)
+- 20 mil top-layer tracks for `+5V`, `LED_A`, and `GND`
+
+The schematic, PCB, official library parts, and netlists open in EasyEDA Pro.
 
 ## Use the folder format
 
@@ -38,8 +50,9 @@ The repeatable workflow starts with a declarative design file:
 3. Run `just plan` to check declarations, geometry, and connectivity before any file
    is written.
 4. Run `just build` to create `hardware/<design.name>`.
-5. Run `just check`, `just verify`, or `just client-check`, depending on the checks
-   available on the current machine.
+5. Run `just check` for the offline gates. With EasyEDA Pro running, run
+   `just client-check`; for a clean rebuild followed by the offline gates, run
+   `just ci`.
 
 Do not edit the generated project in the GUI while also changing `design.json`.
 Choose which side is the source. If a GUI edit needs to persist, move that change
@@ -59,6 +72,9 @@ During a build, `build.js` uses the EasyEDA Pro CLI to resolve each device, plac
 the official symbol, runs the client's `importChanges` operation to create PCB
 footprints and pad nets, then applies the coordinates and tracks from
 `design.json`.
+
+Declare system-library devices in `design.json` with their `ic` and `lcsc` fields
+so EasyEDA Pro resolves the real symbol and footprint.
 
 Offline preset generation can produce a matching pin-level netlist while the
 EasyEDA Pro client still displays `Import Changes: Netlist Error`. The system

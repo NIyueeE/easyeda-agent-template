@@ -43,7 +43,8 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
 
 ## Verification expectations
 
-- Minimum handoff: `just check` passes.
+- Minimum handoff: `just check` passes, including documentation and every offline
+  design gate.
 - Design/source change: `just verify` or `just ci` passes when the desktop
   client is available.
 - Do not claim manufacturing readiness from local checks alone. Native client
@@ -54,9 +55,21 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
 
 ## Documentation
 
-- Treat `README.md`, `docs/design-workflow.md`, and `docs/github-actions.md` as
-  the English source documents.
-- Keep `README.zh.md`, `docs/design-workflow.zh.md`, and
-  `docs/github-actions.zh.md` structurally aligned with their English sources.
-- Keep the vendored skill snapshot provenance in
-  `vendor/easyeda-eprj3-skill/UPSTREAM.md`.
+- Treat `README.md` and every `docs/*.md` page without a `.zh` suffix as English
+  source documents.
+- Keep `README.zh.md` and every `docs/*.zh.md` page aligned with its English
+  counterpart. Heading levels, code-block structure, and normalized link targets
+  must match.
+- Human-facing pages under `docs/` are bilingual. Repository meta files such as
+  `AGENTS.md` and vendored upstream docs remain English-only.
+- Use the template language switchers: README files use
+  `[English](README.md) | [简体中文](README.zh.md)`, English docs use
+  `> English | [简体中文](page.zh.md)`, and Chinese docs use
+  `> [English](page.md) | 简体中文`.
+- Keep commands, paths, URLs, code blocks, and identifiers unchanged when
+  translating. Update both languages in the same commit, and correct stale prose
+  in the same change as the behavior it describes.
+- Run `just docs-check` after documentation changes. `just check` includes it.
+- Keep vendored snapshot provenance in
+  `vendor/easyeda-eprj3-skill/UPSTREAM.md`. Do not edit files under `vendor/`
+  except when intentionally updating the upstream snapshot.

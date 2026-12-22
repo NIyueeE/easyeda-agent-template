@@ -1,8 +1,8 @@
 # GitHub Actions 说明
 
-[English](github-actions.md) | [简体中文](github-actions.zh.md)
+> [English](github-actions.md) | 简体中文
 
-本次工作流调研日期为 2026-12-22。
+本次工作流分工的调研日期为 2026-12-22。
 
 ## 可用的 Action
 
@@ -20,8 +20,9 @@ Action。检索 GitHub 代码和 Marketplace 后，发现社区项目通常在 U
 just check
 ```
 
-这个 job 不访问 EasyEDA Pro，不下载器件库，也不打开桌面会话。它检查已提交的
-`.eprj3` 工程与 `design.json` 是否一致，适合作为推送或拉取请求的必需检查。
+`just check` 包含 `just docs-check` 和全部离线 EasyEDA 门禁。这个 job 不访问
+EasyEDA Pro，不下载器件库，也不打开桌面会话。它检查已提交的 `.eprj3` 工程与
+`design.json` 是否一致，可以作为推送或拉取请求的必需检查。
 
 工作流把每个 Action 固定到具体版本和提交：
 

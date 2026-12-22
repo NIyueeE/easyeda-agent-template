@@ -56,11 +56,15 @@ netcheck: _require-bun
 padcheck: _require-bun
     @{{bun_bin}} {{skill_dir}}/scripts/padcheck.js --dir {{project_dir}} --json --strict
 
-# Run every offline gate. This is the default and CI entry point.
-check: validate intent erc lint drc netcheck padcheck
-    @echo "Local EasyEDA checks passed."
+# Validate English/Chinese docs, README links, and referenced just recipes.
+docs-check: _require-bun
+    @{{bun_bin}} scripts/check-docs.js
 
-# Rebuild from design.json and run all gates in temporary storage.
+# Run documentation and every offline design gate. This is the default and CI entry point.
+check: docs-check validate intent erc lint drc netcheck padcheck
+    @echo "Local checks passed."
+
+# Clean rebuild from design.json and run the design gates in temporary storage.
 verify: _require-bun
     @LCEDA_PRO_REAL_CLI="{{client_cli}}" {{bun_bin}} scripts/build-project.js --verify
 

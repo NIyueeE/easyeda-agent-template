@@ -1,10 +1,22 @@
 # 设计工作流说明
 
-[English](design-workflow.md) | [简体中文](design-workflow.zh.md)
+> [English](design-workflow.md) | 简体中文
 
 EasyEDA Pro `.eprj3` 工程把源数据保存为一个目录，其中每个文件都按行记录文本。
 下面的流程已在 EasyEDA Pro 4.1.128 上验证，重点是让生成过程可重复，并用检查
 发现真实的连接错误。
+
+## 示例工程
+
+仓库包含的示例是一块已布线的 5 V LED 指示板：
+
+- 2 针、2.54 mm 直插电源输入 `J1`
+- 330 Ω、0603 限流电阻 `R1`
+- 红色 0603 LED `D1`
+- 双面板，板框 1150 × 500 mil（29.21 × 12.70 mm）
+- 顶层 20 mil 铜线连接 `+5V`、`LED_A` 和 `GND`
+
+原理图、PCB、官方库器件和网表都可以在 EasyEDA Pro 中打开。
 
 ## 使用文件夹格式
 
@@ -35,8 +47,8 @@ Prettier 和普通 JSON 格式化器会破坏这种布局。请保持一行一�
 2. 运行 `just geometry`，从官方库读取真实的符号引脚和封装焊盘。
 3. 运行 `just plan`，在写入任何文件前检查声明、几何和连通关系。
 4. 运行 `just build`，生成 `hardware/<design.name>`。
-5. 根据当前机器可用的检查，运行 `just check`、`just verify` 或
-   `just client-check`。
+5. 无客户端时运行 `just check` 执行离线门禁。EasyEDA Pro 运行时再运行
+   `just client-check`；需要干净重建并继续执行离线门禁时，运行 `just ci`。
 
 不要在修改 `design.json` 的同时，在 GUI 中编辑生成工程。先确定哪一边是源。
 如果 GUI 中的修改需要保留，就把它迁移回 `design.json` 后重新构建。
@@ -55,8 +67,12 @@ Prettier 和普通 JSON 格式化器会破坏这种布局。请保持一行一�
 的 `importChanges` 操作来创建 PCB 封装和焊盘网络，然后应用 `design.json` 中的
 坐标和走线。
 
+在 `design.json` 中通过 `ic` 和 `lcsc` 字段声明系统库器件，让 EasyEDA Pro 解析
+真实的符号和封装。
+
 使用离线预设生成时，逐脚网表可以一致，但 EasyEDA Pro 客户端仍可能显示
-`Import Changes: Netlist Error`。系统库加客户端导入的路径可以避免这条残留提示。
+`Import Changes: Netlist Error`。使用系统库器件并通过客户端导入，可以避免这条
+残留提示。
 
 ## 从几何 API 获取坐标
 

@@ -1,8 +1,8 @@
 # GitHub Actions notes
 
-[English](github-actions.md) | [简体中文](github-actions.zh.md)
+> English | [简体中文](github-actions.zh.md)
 
-The workflows were reviewed on 2026-12-22.
+The workflow split was reviewed on 2026-12-22.
 
 ## Available actions
 
@@ -20,9 +20,10 @@ on Ubuntu, then runs:
 just check
 ```
 
-The job does not contact EasyEDA Pro, download device libraries, or open a desktop
-session. It checks the committed `.eprj3` project against `design.json` and fits a
-required push or pull request job.
+`just check` includes `just docs-check` and every offline EasyEDA gate. The job
+does not contact EasyEDA Pro, download device libraries, or open a desktop session.
+It checks the committed `.eprj3` project against `design.json` and can serve as a
+required push or pull request check.
 
 The workflow pins each Action to a version and commit:
 
