@@ -1,104 +1,117 @@
 # Design workflow notes
 
-本项目是从一次真实 EasyEDA Pro 4.1.128 项目搭建中提炼出的模板。下面记录最容易
-踩坑、也最有复用价值的经验。
+[English](design-workflow.md) | [简体中文](design-workflow.zh.md)
 
-## 1. 用文件夹格式，不用旧数据库工程
+EasyEDA Pro `.eprj3` projects store source data as a directory of line-oriented
+text files. The workflow below was verified with EasyEDA Pro 4.1.128 and focuses on
+repeatable generation and checks that catch real connectivity errors.
 
-`.eprj3` 是目录 + 逐行 JSON/文本工程，适合 Git：
+## Use the folder format
 
-- `*.eprj3`：工程索引和元数据
-- `sch/<schematic>/<page>.esch2`：原理图页和嵌入文档
-- `pcb/<pcb>.epcb2`：PCB、封装和设备文档
-- `*.ecfg` / `*.evar`：配置与装配变量
+The `.eprj3` format maps each source type to its own file:
 
-旧 `.eprj` / `.eprj2` 是单文件 SQLite 数据库，不适合审查 diff。新项目应始终
-使用 `.eprj3`。
+- `*.eprj3`: project index and metadata
+- `sch/<schematic>/<page>.esch2`: schematic page and embedded documents
+- `pcb/<pcb>.epcb2`: PCB, footprint, and device documents
+- `*.ecfg` and `*.evar`: configuration and assembly variants
 
-每行记录形如：
+Legacy `.eprj` and `.eprj2` projects use a single SQLite database and are hard to
+review in Git. Use `.eprj3` for new projects.
+
+Each record occupies one line:
 
 ```text
 {"type":"...","ticket":N,"id":"..."}||{...}|
 ```
 
-因此不要用 Prettier 或普通 JSON 美化器处理这些文件；换行应保持 LF。
+Prettier and generic JSON formatters break this layout. Keep one record per line
+and use LF line endings.
 
-## 2. `design.json` 是唯一设计源
+## Keep `design.json` as the source
 
-推荐流程：
+The repeatable workflow starts with a declarative design file:
 
-1. 写 `design.json`：器件、网络、板框、原理图坐标、PCB 坐标和显式走线。
-2. `just geometry`：从官方库读取真实符号引脚与封装焊盘。
-3. `just plan`：在写盘前检查声明、几何和连通。
-4. `just build`：生成 `hardware/<design.name>`。
-5. `just check` / `just verify` / `just client-check`：分别跑离线与原生门禁。
+1. Put parts, nets, board dimensions, schematic coordinates, PCB coordinates, and
+   copper tracks in `design.json`.
+2. Run `just geometry` to read real symbol pins and footprint pads from the official
+   library.
+3. Run `just plan` to check declarations, geometry, and connectivity before any file
+   is written.
+4. Run `just build` to create `hardware/<design.name>`.
+5. Run `just check`, `just verify`, or `just client-check`, depending on the checks
+   available on the current machine.
 
-不要让 GUI 编辑和生成器同时修改同一个生成目录。若要保留 GUI 手工修改，先明确
-哪一边是源，再决定是否反向迁移到 `design.json`。
+Do not edit the generated project in the GUI while also changing `design.json`.
+Choose which side is the source. If a GUI edit needs to persist, move that change
+back into `design.json` and rebuild.
 
-## 3. 真实库器件与客户端导入
+## Resolve parts through the official library
 
-本模板的示例使用官方系统库器件，而不是手写符号：
+The example uses official system-library devices:
 
-| 器件 | LCSC |
+| Part | LCSC |
 | --- | --- |
-| 2 针 2.54 mm 排针 | `C124375` |
-| 330 Ω 0603 电阻 | `C23138` |
-| 红色 0603 LED | `C2286` |
+| 2-pin, 2.54 mm header | `C124375` |
+| 330 Ω, 0603 resistor | `C23138` |
+| Red 0603 LED | `C2286` |
 
-重建时，`build.js` 会：
+During a build, `build.js` uses the EasyEDA Pro CLI to resolve each device, places
+the official symbol, runs the client's `importChanges` operation to create PCB
+footprints and pad nets, then applies the coordinates and tracks from
+`design.json`.
 
-- 通过 EasyEDA Pro CLI 解析器件；
-- 放置官方符号；
-- 让客户端执行 `importChanges`，从原理图生成 PCB 封装和焊盘网络；
-- 再用 `design.json` 中声明的坐标和走线覆盖布局/铜线。
+Offline preset generation can produce a matching pin-level netlist while the
+EasyEDA Pro client still displays `Import Changes: Netlist Error`. The system
+library plus client import path avoids that stale badge.
 
-只做离线预设器件生成时，原理图与 PCB 逐脚网表可以一致，但 EasyEDA Pro 的
-`Import Changes` 检查仍可能显示 `Netlist Error` 徽标。这是本模板最终改用
-系统库 + 客户端导入路径的原因。
+## Take coordinates from the geometry API
 
-## 4. 坐标来自几何 API，不来自截图
+- Schematic wires must end on pin connection points. A wire that passes through the
+  middle of a pin does not connect.
+- PCB tracks must end on real pad centers. A difference of a few mils can leave a
+  track floating.
+- `just geometry` reports absolute pin coordinates, footprint pad coordinates,
+  rotation, and dimensions.
+- Power and ground flags need a short wire or must sit on a wire endpoint. ERC
+  reports a supply net without a flag when the flag is not connected.
 
-- 原理图导线端点必须精确落在引脚连接点；导线穿过引脚中段不会连通。
-- PCB 走线端点必须落在真实焊盘中心；差几个 mil 就会形成悬空。
-- `just geometry` 会给出引脚绝对坐标、封装焊盘绝对坐标、旋转和尺寸。
-- 电源/地 flag 也必须有短引线或落在导线端点，否则 ERC 会报电源网络没有 flag。
+## Bridge WSL projects to the Windows client
 
-## 5. WSL 与 Windows 客户端
+The workspace can live under WSL `/home/...` while EasyEDA Pro runs as a Windows
+application. The official CLI passes paths to the Windows process, so the project
+adds a small path bridge:
 
-工作区在 WSL `/home/...`，EasyEDA Pro 是 Windows 应用。官方 CLI 脚本会把路径
-原样传给 Windows 进程，因此需要桥接：
+- `/mnt/c/...` paths become `C:\...`.
+- WSL paths use `wslpath -w` to produce a Windows-visible path.
+- Client build and check work is copied to a Windows local temporary directory.
+  Electron handles local drives more reliably than UNC paths in headless sessions.
+- Project host scripts still run through Bun.
 
-- `/mnt/c/...` 转成 `C:\...`；
-- WSL 路径用 `wslpath -w` 转成 Windows 可见路径；
-- 客户端构建/检查项目先复制到 C 盘临时目录，因为 Electron 对 UNC 路径和
-  headless 会话的支持不如本地盘稳定；
-- 所有项目宿主侧 JavaScript 仍由 Bun 启动。
+## Know what offline checks cover
 
-## 6. 离线 DRC 与原生 DRC 的边界
+Offline gates support CI and fast iteration. They check:
 
-离线门禁适合 CI 和快速迭代：
+- format, structure, and references;
+- declared design intent and polarity;
+- schematic ERC and layout;
+- the schematic and PCB netlists;
+- copper connectivity, clearances, board edges, drills, and true pad polygons.
 
-- 格式、结构、引用；
-- 设计意图与极性；
-- 原理图 ERC 和版面；
-- 原理图 ↔ PCB 网表；
-- 铜线连通、间距、板边、钻孔和真实焊盘多边形。
+Native verification remains necessary for:
 
-它不能替代：
+- EasyEDA Pro client DRC;
+- stackup, impedance, and differential constraints;
+- actual copper-pour fill, islands, and return paths;
+- 3D assembly, silkscreen, and production checks;
+- Gerber, BOM, and pick-and-place review.
 
-- 原生客户端 DRC；
-- 叠层、阻抗和差分约束；
-- 铺铜实际填充、孤岛与回流；
-- 3D 装配、丝印和生产资料检查；
-- Gerber / BOM / 坐标文件复核。
+The example omits a GND pour to keep a short point-to-point return path and a small
+template. Offline DRC therefore reports one `D006` warning and no errors.
 
-本示例故意没有 GND 铺铜，以保持一个短距离点到点 LED 回流路径，并使模板保持
-极小；因此离线 DRC 保留一个 `D006` 提示，但没有 error。
+## Keep generated data and secrets out of Git
 
-## 7. 秘密与 Git
-
-- `.mcp.json` 可能含本地桥接 bearer token，必须忽略。
-- `build/`、临时 staging、`*.tmp` 不提交。
-- 生成物源文件保持 LF，`.gitattributes` 已显式声明。
-- 发布设计前自行选择并补充根目录许可证；第三方 skill 的 MIT 许可已随源码保留。
+- `.mcp.json` can contain a local bridge bearer token. Keep it ignored.
+- Do not commit `build/`, temporary staging directories, or `*.tmp`.
+- Keep EDA source files on LF and declare that in `.gitattributes`.
+- Choose a root license before publishing your own design. The third-party skill
+  keeps its MIT license under `vendor/`.

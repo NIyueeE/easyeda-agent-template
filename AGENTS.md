@@ -54,7 +54,9 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
 
 ## Documentation
 
-- Keep `README.md`, `docs/design-workflow.md`, and `docs/github-actions.md` in
-  sync with command or workflow changes.
+- Treat `README.md`, `docs/design-workflow.md`, and `docs/github-actions.md` as
+  the English source documents.
+- Keep `README.zh.md`, `docs/design-workflow.zh.md`, and
+  `docs/github-actions.zh.md` structurally aligned with their English sources.
 - Keep the vendored skill snapshot provenance in
   `vendor/easyeda-eprj3-skill/UPSTREAM.md`.

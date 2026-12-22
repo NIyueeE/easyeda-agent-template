@@ -1,87 +1,93 @@
 # EasyEDA Agent Template
 
+[English](README.md) | [简体中文](README.zh.md)
+
 [![Offline CI](https://github.com/NIYueeE/easyeda-agent-template/actions/workflows/ci.yml/badge.svg)](https://github.com/NIYueeE/easyeda-agent-template/actions/workflows/ci.yml)
 
-一个面向 AI Agent 与硬件工程师协作的 EasyEDA Pro / 嘉立创 EDA 专业版项目模板。
-它以 `design.json` 为唯一设计源，使用官方 `easyeda-eprj3-skill` 生成 Git friendly
-的 `.eprj3` 文件夹工程，并通过 `justfile` + Bun 统一本地检查、客户端复核和 CI。
+This repository keeps a circuit definition in `design.json`, builds a Git-friendly
+`.eprj3` folder project with the vendored official `easyeda-eprj3-skill`, and runs
+host-side JavaScript through Bun. The root `justfile` provides the entry points for
+offline validation, EasyEDA Pro client checks, screenshots, and opening the project.
 
-默认示例是一块完整布线的 5 V LED 指示板：
+## Default project
 
-- 2 针 2.54 mm 直插电源输入 `J1`
-- 330 Ω 0603 限流电阻 `R1`
-- 红色 0603 LED `D1`
-- 双面板，1150 × 500 mil（29.21 × 12.70 mm）
-- 顶层 20 mil 铜线完成 `+5V`、`LED_A`、`GND` 三个网络
-- 原理图、PCB、官方系统库器件和网表均已生成并可打开
+The generated example is a routed 5 V LED indicator:
 
-## 模板示例预览
+- 2-pin, 2.54 mm through-hole power input `J1`
+- 330 Ω, 0603 current-limiting resistor `R1`
+- Red 0603 LED `D1`
+- Two-layer board, 1150 × 500 mil (29.21 × 12.70 mm)
+- 20 mil top-layer tracks for `+5V`, `LED_A`, and `GND`
+- Schematic, PCB, official library parts, and netlists ready to open in EasyEDA Pro
 
-| 原理图 | PCB |
+| Schematic | PCB |
 | --- | --- |
-| ![原理图](docs/images/schematic.png) | ![PCB](docs/images/pcb.png) |
+| ![Schematic](docs/images/schematic.png) | ![PCB](docs/images/pcb.png) |
 
-## 特性
+## Included workflow
 
-- `.eprj3` 文件夹格式：JSON / 纯文本逐行记录，适合 Git diff、代码审查和自动化
-- 单一设计源：`design.json` 描述电路、约束、布局和走线
-- 官方工具链：固定并随仓库分发 `easyeda-eprj3-skill` `2.2.13`
-- 全 JS 使用 Bun：宿主侧所有 JavaScript 均由 Bun 启动
-- 顶级入口统一：`justfile` 暴露构建、校验、客户端复核、截图和打开工程
-- 分层检查：免客户端的离线门禁用于 CI；原生原理图/PCB DRC 用于本地 sign-off
-- WSL 路径桥接：自动把 `/mnt/c/...` 转成 Windows CLI 可读路径
-- GitHub Actions：托管 runner 跑离线 CI，自托管 runner 可选跑原生客户端检查
+- `design.json` defines the circuit, constraints, placement, and copper tracks.
+- `hardware/example-led/` holds the generated `.eprj3` project.
+- The official `easyeda-eprj3-skill` `2.2.13` is pinned in `vendor/`.
+- Offline checks cover format, intent, ERC, schematic layout, copper DRC, netlists,
+  and pad geometry.
+- EasyEDA Pro commands cover client-side schematic DRC, PCB DRC, netlist export,
+  screenshots, and interactive opening.
+- `scripts/easyeda-cli.js` translates WSL paths for the Windows client, and the
+  build scripts stage client work on a Windows-visible drive.
+- GitHub Actions run offline checks on hosted Ubuntu runners and provide an optional
+  manual workflow for a self-hosted EasyEDA Pro runner.
 
-## 环境要求
+## Requirements
 
-- Bun `1.3+`（CI 固定为 `1.3.14`）
-- `just` `1.59+`（CI 固定为 `1.59.0`）
+- Bun `1.3+` (CI pins `1.3.14`)
+- `just` `1.59+` (CI pins `1.59.0`)
 - Git
-- EasyEDA Pro 桌面客户端 `4.1.94+`（当前验证版本 `4.1.128`）
+- EasyEDA Pro desktop client `4.1.94+` (verified with `4.1.128`)
 
-`just check` 不需要桌面客户端。`just build`、`just verify` 和
-`just client-*` 需要正在运行的 EasyEDA Pro 客户端，以及可用的系统库。
+`just check` runs without EasyEDA Pro. `just build`, `just verify`, and
+`just client-*` need a running desktop client with access to the system library.
 
-当前模板在 **WSL + Windows EasyEDA Pro** 环境完成验证。其他平台可复用离线
-检查；运行客户端命令时，可能需要调整 `scripts/easyeda-cli.js` 的路径转交逻辑。
+The current setup was verified in WSL with Windows EasyEDA Pro. Offline checks work
+on other platforms. Client commands may need changes to the path handling in
+`scripts/easyeda-cli.js` on native Linux, macOS, or Windows.
 
-## 从模板开始
+## Start a project
 
-1. 在 GitHub 点击 **Use this template**，或直接克隆仓库。
-2. 修改 [`design.json`](design.json) 的 `name`、器件、坐标和布线。
-3. 运行 `just geometry` 获取官方符号引脚和封装焊盘的真实坐标。
-4. 运行 `just plan` 检查声明和连通性。
-5. 运行 `just build`，由官方 skill + EasyEDA Pro 重新生成
-   `hardware/<design.name>`。
-6. 运行 `just check`；连接桌面客户端时再运行 `just client-check`。
-7. 如需彻底验证可重现性，运行 `just verify` 或 `just ci`。
+1. Select `Use this template` on GitHub, or clone the repository directly.
+2. Change `name`, parts, coordinates, and tracks in [`design.json`](design.json).
+3. Run `just geometry` to read the real symbol pins and footprint pads.
+4. Run `just plan` to check the declarations and connectivity before writing files.
+5. Run `just build` to regenerate `hardware/<design.name>` through EasyEDA Pro.
+6. Run `just check`. With a desktop client available, also run `just client-check`.
+7. Run `just verify` or `just ci` when you need a clean rebuild and every gate.
 
-修改 `design.json` 的 `name` 后，`justfile` 会自动切换到新的
-`hardware/<name>` 路径。确认新工程生成后，删除原来的示例目录。
+Changing `name` in `design.json` updates `hardware/<name>` automatically. Remove
+`hardware/example-led` after your own project has been generated.
 
-## 常用命令
+## Common commands
 
-| 命令 | 作用 | 需要客户端 |
+| Command | Purpose | Needs client |
 | --- | --- | --- |
-| `just` / `just check` | 跑全部离线门禁，默认入口 | 否 |
-| `just geometry` | 输出符号引脚、焊盘和绝对坐标 | 是 |
-| `just plan` | 解析设计并预检，不写文件 | 是 |
-| `just build` | 从 `design.json` 重建 `.eprj3` 并复制到仓库 | 是 |
-| `just validate` | 官方格式、结构和引用完整性检查 | 否 |
-| `just intent` | 极性、阻值范围等设计意图检查 | 否 |
-| `just erc` | 结合 `design.json` 的逐脚 ERC | 否 |
-| `just lint` | 原理图版面与可读性检查 | 否 |
-| `just drc` | 离线铜皮、间距、连通与板框 DRC | 否 |
-| `just netcheck` | 原理图 ↔ PCB 逐脚网表比对 | 否 |
-| `just padcheck` | 真实多边形焊盘、孔、阻焊和板边检查 | 否 |
-| `just verify` | 在临时目录干净重建并执行全部门禁 | 是 |
-| `just ci` | `verify` + 当前工程 `check` | 是 |
-| `just client-doctor` | 检查客户端版本与桥接状态 | 是 |
-| `just client-check` | 原生原理图 DRC、PCB DRC、网表导出 | 是 |
-| `just client-screenshots` | 导出原理图和 PCB PNG 到 `build/screenshots` | 是 |
-| `just open` | 在 EasyEDA Pro GUI 中打开生成工程 | 是 |
+| `just` / `just check` | Run all offline gates; default entry point | No |
+| `just geometry` | Print symbol pins, footprint pads, and absolute coordinates | Yes |
+| `just plan` | Validate the design without writing generated files | Yes |
+| `just build` | Rebuild `.eprj3` from `design.json` and copy it into the repository | Yes |
+| `just validate` | Check format, structure, and references | No |
+| `just intent` | Check polarity, resistor range, and declared design intent | No |
+| `just erc` | Run pin-level ERC against `design.json` | No |
+| `just lint` | Check schematic layout and readability | No |
+| `just drc` | Run the offline copper, clearance, connectivity, and outline DRC | No |
+| `just netcheck` | Compare schematic and PCB netlists pin by pin | No |
+| `just padcheck` | Check pad, hole, solder-mask, and board-edge geometry | No |
+| `just verify` | Clean rebuild and full gates in temporary storage | Yes |
+| `just ci` | `verify` plus `check` on the repository project | Yes |
+| `just client-doctor` | Check the desktop client version and bridge | Yes |
+| `just client-check` | Run native schematic DRC, PCB DRC, and netlist export | Yes |
+| `just client-screenshots` | Write schematic and PCB PNGs to `build/screenshots` | Yes |
+| `just open` | Open the generated project in the EasyEDA Pro GUI | Yes |
 
-示例：
+For example:
 
 ```bash
 just check
@@ -91,77 +97,99 @@ just client-check
 just ci
 ```
 
-## 设计与修改规则
+## Design rules
 
-- `design.json` 是唯一设计源。`.esch2`、`.epcb2` 和 `.eprj3` 是生成物。
-- 器件优先使用官方系统库，通过 `ic` + `lcsc` 指定，避免手抄真实引脚。
-- 需要重新生成时用 `just build`，不要尝试让 GUI 与生成器双向同时写入。
-- 原理图导线端点必须精确落在引脚连接点；不要凭符号外观估算。
-- PCB 走线端点必须精确落在真实焊盘中心；用 `just geometry` 获取坐标。
-- `.eprj3` / `.esch2` / `.epcb2` 必须保持一行一条记录和 LF 换行，
-  不能交给 Prettier 或普通 JSON 格式化器。
-- **客户端导入很重要**：只做离线生成时，原理图与 PCB 的逐脚网表可以一致，
-  但 EasyEDA Pro 可能仍显示 `Import Changes: Netlist Error`。本模板通过
-  `ic` 器件和客户端 `importChanges` 流程规避该问题。
-- 简单板可以有意不铺铜；本示例的 `D006` 是已记录的设计选择。复杂板应先在
-  EasyEDA Pro 中规划并填充铺铜，再做原生 DRC。
+- Keep `design.json` as the only design source. `.esch2`, `.epcb2`, and `.eprj3`
+  files are generated output.
+- Define system-library parts with `ic` and `lcsc` so EasyEDA Pro resolves the real
+  symbol and footprint.
+- Regenerate with `just build`. Avoid editing the generated project in the GUI at
+  the same time.
+- End schematic wires at exact pin connection points. Use `just geometry` instead
+  of estimating positions from a symbol drawing.
+- End PCB tracks at real pad centers. A few mils can leave a track disconnected.
+- Keep `.eprj3`, `.esch2`, and `.epcb2` files as one record per line with LF line
+  endings. Prettier and generic JSON formatters break this format.
+- Let EasyEDA Pro import the schematic into the PCB. Offline preset generation can
+  produce matching pin-level netlists while the client still shows
+  `Import Changes: Netlist Error`. The library and import path in this template
+  avoids that stale badge.
+- The example omits a ground pour on purpose, so offline DRC reports `D006` as a
+  warning. Larger boards should plan and fill pours in EasyEDA Pro, then run the
+  native checks again.
 
-更完整的经验记录见：
-
-- [`docs/design-workflow.md`](docs/design-workflow.md)
-- [`docs/github-actions.md`](docs/github-actions.md)
-- [`vendor/easyeda-eprj3-skill/docs/checks.md`](vendor/easyeda-eprj3-skill/docs/checks.md)
-- [`vendor/easyeda-eprj3-skill/docs/cli.md`](vendor/easyeda-eprj3-skill/docs/cli.md)
-
-## 检查分层
+## Check layers
 
 ```text
 edit design.json
   └─ just plan / just geometry
        └─ just build              (official skill + EasyEDA Pro import)
             ├─ just check         (offline, fast, CI-safe)
-            └─ just client-check  (native EasyEDA Pro DRC/netlist)
+            └─ just client-check  (native EasyEDA Pro DRC and netlist)
 ```
 
-离线门禁可以在没有 GUI 的 Ubuntu runner 上运行；原生门禁需要桌面客户端、用户
-会话和系统库。两者互补，不能用离线 DRC 代替客户端 DRC、叠层检查和制造规则。
+Offline gates run on a hosted Ubuntu runner without a GUI. Native gates need the
+desktop client, a user session, and the system library. Both layers matter: offline
+DRC does not replace client DRC, stackup review, or manufacturing rules.
 
 ## GitHub Actions
 
-- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
-  在 `ubuntu-latest` 上安装固定版本的 Bun 和 `just`，运行 `just check`。
-- [`.github/workflows/client-check.yml`](.github/workflows/client-check.yml)
-  仅手动触发，运行在带 `easyeda-pro` 标签的自托管 runner 上。
-- [`.github/dependabot.yml`](.github/dependabot.yml)
-  每周检查固定 SHA 的 GitHub Actions 更新。
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) installs pinned versions of
+  Bun and `just` on `ubuntu-latest`, then runs `just check`.
+- [`.github/workflows/client-check.yml`](.github/workflows/client-check.yml) runs
+  only when started manually on a self-hosted runner with the `easyeda-pro` label.
+- [`.github/dependabot.yml`](.github/dependabot.yml) checks for updates to the
+  SHA-pinned Actions every week.
 
-截至 2026-12-22，没有找到可直接信任的 EasyEDA Pro 官方 Marketplace Action。
-社区仓库通常把离线 `.eprj3` 审计放在托管 runner，把需要桌面客户端的原生检查放在
-本地或自托管 runner。本模板采用相同的分层方式，详情见
-[`docs/github-actions.md`](docs/github-actions.md)。
+As of 2026-12-22, no official EasyEDA Pro Marketplace Action was found that could
+start the desktop client reliably on a hosted runner. Community projects keep
+offline `.eprj3` checks on hosted runners and run native client checks locally or on
+a self-hosted runner. This template follows the same split. See the
+[English notes](docs/github-actions.md) or
+[Chinese notes](docs/github-actions.zh.md) for details.
 
-## 仓库结构
+## Repository layout
 
 ```text
 .
-├── design.json                  # 唯一设计源
-├── justfile                     # 项目顶级入口
+├── design.json
+├── justfile
+├── AGENTS.md
 ├── scripts/
-│   ├── build-project.js         # 客户端本地 staging、重建和回拷
-│   ├── easyeda-cli.js           # WSL → Windows 路径桥
-│   ├── stage-client-project.js  # 客户端检查用 staging
-│   └── eda-pcb-drc.js           # 客户端 API 内的 PCB DRC 片段
-├── vendor/easyeda-eprj3-skill/  # 固定提交的官方 skill
-├── hardware/example-led/        # 由模板生成的可打开 .eprj3 工程
-├── .github/workflows/           # 离线 CI 与自托管客户端检查
-└── docs/                        # 工作流、经验和 Actions 说明
+│   ├── build-project.js
+│   ├── easyeda-cli.js
+│   ├── stage-client-project.js
+│   └── eda-pcb-drc.js
+├── vendor/easyeda-eprj3-skill/
+├── hardware/example-led/
+├── .github/workflows/
+└── docs/
 ```
 
-`build/` 下的报告、网表、截图和临时目录均为本地生成物，默认被 Git 忽略。
-`.mcp.json` 可能包含本机桥接令牌，也默认被忽略。
+Reports, exported netlists, screenshots, and temporary folders under `build/` are
+local artifacts and remain untracked. `.mcp.json` can contain a local bridge token
+and is ignored by default.
 
-## 许可
+## Documentation
 
-模板中的官方 `easyeda-eprj3-skill` 文件采用 MIT 许可，许可文本保留在
-`vendor/easyeda-eprj3-skill/LICENSE`。发布自己的设计或项目前，请按你的需要为
-根目录补充许可证。
+| Topic | English | 中文 |
+| --- | --- | --- |
+| Design workflow | [design-workflow.md](docs/design-workflow.md) | [design-workflow.zh.md](docs/design-workflow.zh.md) |
+| GitHub Actions | [github-actions.md](docs/github-actions.md) | [github-actions.zh.md](docs/github-actions.zh.md) |
+| Agent rules | [AGENTS.md](AGENTS.md) | English only |
+| Official checks | [checks.md](vendor/easyeda-eprj3-skill/docs/checks.md) | Upstream only |
+| Client CLI | [cli.md](vendor/easyeda-eprj3-skill/docs/cli.md) | Upstream only |
+
+## Git hygiene
+
+- `.gitattributes` keeps EDA source files and project scripts on LF line endings.
+- `build/`, `.tmp/`, and `vendor/easyeda-eprj3-skill/tmp/` stay out of Git.
+- `.mcp.json` and local client configuration stay out of Git.
+- Update generated files by running `just build`; do not edit both `design.json` and
+  the generated project at the same time.
+
+## License
+
+The vendored `easyeda-eprj3-skill` files use the MIT license. The license text is at
+[`vendor/easyeda-eprj3-skill/LICENSE`](vendor/easyeda-eprj3-skill/LICENSE). Add a
+root license before distributing your own design or project.
