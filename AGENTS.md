@@ -50,8 +50,9 @@ This repository is a Git-friendly EasyEDA Pro hardware project.
 - Do not claim manufacturing readiness from local checks alone. Native client
   DRC, stackup, copper pours, assembly space, and Gerber review remain separate
   sign-off steps.
-- A `D006` warning can be intentional on a small point-to-point board; record
-  the reason or add a verified copper pour before claiming a zero-warning DRC.
+- A `D006` warning can be intentional when the design explains why it uses routed
+  returns instead of a pour; record the reason or add a verified copper pour
+  before claiming a zero-warning DRC.
 
 ## Documentation
 

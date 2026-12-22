@@ -6,8 +6,9 @@
 | --- | --- |
 | `design.json` | 设计源：器件、网络、规则、原理图和 PCB 坐标、铜线 |
 | `justfile` | 顶层入口：校验、构建、原生检查、截图和打开工程 |
-| `hardware/example-led/` | 随模板提供的 LED 示例 `.eprj3` 文件夹工程 |
-| `scripts/build-project.js` | 运行随仓库分发的构建、在 Windows 上暂存 WSL 工作并支持干净校验 |
+| `hardware/example-env-sensor/` | 随模板提供的 30 器件环境传感器样例 `.eprj3` 文件夹工程 |
+| `scripts/build-project.js` | 运行随仓库分发的构建、在 Windows 上暂存 WSL 工作、归一生成文件权限并支持干净校验 |
+| `scripts/capture-screenshots.js` | 导出各张原理图页和 PCB，并从 EasyEDA 多页原理图的 ZIP 中提取真实 PNG |
 | `scripts/project-info.js` | 读取 `design.json` 并解析工程名和目录 |
 | `scripts/easyeda-cli.js` | 转换 WSL 路径并向 Windows EasyEDA Pro 可执行文件传递命令 |
 | `scripts/lib/client-stage.js`, `scripts/client-stage-path.js`, `scripts/stage-client-project.js` | 查找 Windows 可见暂存目录、输出路径并复制工程 |

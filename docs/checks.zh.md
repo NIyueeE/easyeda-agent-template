@@ -28,13 +28,14 @@ EasyEDA Pro。
 | `just intent` | 极性、电阻值以及 `design.json` 声明的规则 |
 | `just erc` | 结合 `design.json` 执行逐脚电气规则检查 |
 | `just lint` | 原理图布局、走线几何和可读性（最低分 90） |
-| `just drc` | 离线铜线连通、间距、板边检查和评分（最低分 90） |
+| `just drc` | 按 `design.json` 中的规则和 NC 引脚执行离线铜线连通、间距、板边检查和评分（最低分 90） |
 | `just netcheck` | 逐脚比较原理图和 PCB 网表 |
 | `just padcheck` | 真实焊盘多边形、钻孔、阻焊和板边几何 |
 | `just check` | `just docs-check` 以及上述全部离线门禁 |
 
-`just check` 遇到第一个失败项就会停止。示例板有意省略地铜，所以 `just drc`
-会报告一个 `D006` 警告，错误数为零。
+`just check` 遇到第一个失败项就会停止。`just drc` 会把 `design.json` 传给
+官方 DRC，用它声明的最小线宽、间距和 NC 引脚列表进行检查。样例把 `GND` 作为
+第 4 层走线树连接并省略地铜，所以会报告一个 `D006` 警告，错误数为零。
 
 ## 原生 EasyEDA Pro 检查
 
@@ -49,12 +50,16 @@ EasyEDA Pro。
 | `just ci` | 先运行 `just verify`，再对仓库工程运行 `just check` |
 | `just client-doctor` | 检查 EasyEDA Pro 版本和 bridge 连接 |
 | `just client-check` | 运行 `just client-doctor`、原生原理图 DRC、网表导出和原生 PCB DRC |
-| `just client-screenshots` | 将原理图和 PCB PNG 导出到 `build/screenshots` |
+| `just client-screenshots` | 将每张原理图页和 PCB 作为 PNG 导出到 `build/screenshots` |
 | `just open` | 在可见的 EasyEDA Pro GUI 中打开生成的 `.eprj3` 工程 |
 
 在 WSL 中，构建会把客户端工作复制到 Windows 可访问的本地磁盘，再把完成后的
 工程复制回仓库。客户端构建会解析官方库器件、放置符号、执行客户端的
 `importChanges` 操作，并用其结果执行后续检查。
+
+EasyEDA Pro 会把多页原理图导出为 ZIP 压缩包。截图 recipe 会运行
+`scripts/capture-screenshots.js`，从中提取 PNG，并按 `design.sheetNames`
+命名每张原理图页。
 
 ## 检查如何配合
 

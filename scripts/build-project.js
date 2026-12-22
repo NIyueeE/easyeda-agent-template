@@ -1,8 +1,10 @@
 import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   cpSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -56,6 +58,14 @@ function runBun(args, extraEnv = {}) {
   return result.status ?? 1;
 }
 
+function normalizeFileModes(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) normalizeFileModes(path);
+    else if (entry.isFile()) chmodSync(path, 0o644);
+  }
+}
+
 const windowsTemp = findWindowsTemp();
 const runRoot = windowsTemp
   ? join(
@@ -105,6 +115,7 @@ try {
     rmSync(finalProjectDir, { recursive: true, force: true });
     mkdirSync(dirname(finalProjectDir), { recursive: true });
     cpSync(targetDir, finalProjectDir, { recursive: true });
+    normalizeFileModes(finalProjectDir);
     console.log(`Copied generated project to ${finalProjectDir}`);
   }
 

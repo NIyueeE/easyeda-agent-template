@@ -1,6 +1,6 @@
 # easyeda-agent-template
 
-> An EasyEDA Pro hardware template with a declarative design source, official offline checks, and reproducible `.eprj3` generation.
+> An EasyEDA Pro hardware template with a declarative design source, official offline checks, reproducible `.eprj3` generation, and a 30-part sample board.
 
 [![Offline CI](https://github.com/NIYueeE/easyeda-agent-template/actions/workflows/ci.yml/badge.svg)](https://github.com/NIYueeE/easyeda-agent-template/actions/workflows/ci.yml)
 
@@ -11,14 +11,23 @@ This template keeps a circuit definition in `design.json`, builds a Git-friendly
 project JavaScript through Bun. The root `justfile` is the entry point for
 validation, client checks, screenshots, and opening the project.
 
-| Schematic | PCB |
+The included `example-env-sensor` project is a USB-C powered ESP32-C3 board with
+two schematic sheets, four PCB layers, an AMS1117-3.3 regulator, an SHT31 I2C
+sensor, native USB, reset/boot/user controls, a status LED, and UART and OLED
+headers.
+
+| Power and USB schematic | MCU and sensor schematic |
 | --- | --- |
-| ![Schematic](docs/images/schematic.png) | ![PCB](docs/images/pcb.png) |
+| ![Power and USB schematic](docs/images/schematic-power.png) | ![MCU and sensor schematic](docs/images/schematic-mcu.png) |
+
+![Env Sensor PCB](docs/images/pcb.png)
 
 ## Features
 
 - `design.json` defines the circuit, constraints, placement, and copper tracks.
   Generated files live under `hardware/<design.name>/`.
+- The sample project has 30 parts, two schematic sheets, 315 copper segments,
+  70 vias, and a 2600 × 1600 mil four-layer outline.
 - The official `easyeda-eprj3-skill` `2.2.13` is pinned under `vendor/`.
 - Offline gates cover format, intent, ERC, schematic layout, copper DRC, netlists,
   and pad geometry.
@@ -67,9 +76,11 @@ in `scripts/easyeda-cli.js`.
   endings. Prettier and generic JSON formatters break this layout.
 - Let EasyEDA Pro import the schematic into the PCB. Offline preset generation can
   match the netlist while the client still shows `Import Changes: Netlist Error`.
-- The example omits a ground pour on purpose, so offline DRC reports one `D006`
-  warning. Larger boards should plan and fill pours in EasyEDA Pro, then rerun the
-  native checks.
+- `just drc` passes `design.json` to the official DRC so declared track widths,
+  clearance, and NC pins are used instead of the tool's fallback defaults.
+- The sample routes `GND` as a track tree on layer four and leaves out a copper
+  pour, so offline DRC reports one `D006` warning. Add and verify a ground pour
+  before treating the board as production-ready.
 
 ## Documentation
 

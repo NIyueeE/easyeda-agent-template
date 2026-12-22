@@ -28,13 +28,15 @@ commands start EasyEDA Pro.
 | `just intent` | Polarity, resistor values, and rules declared in `design.json` |
 | `just erc` | Pin-level electrical rule checks against `design.json` |
 | `just lint` | Schematic placement, wiring geometry, and readability (minimum score 90) |
-| `just drc` | Offline copper connectivity, clearances, board-edge checks, and score (minimum 90) |
+| `just drc` | Offline copper connectivity, clearances, board-edge checks, and score using rules and NC pins from `design.json` (minimum 90) |
 | `just netcheck` | Pin-by-pin comparison of schematic and PCB netlists |
 | `just padcheck` | Real pad polygons, holes, solder mask, and board-edge geometry |
 | `just check` | `just docs-check` plus every offline gate above |
 
-`just check` stops at the first failing recipe. The example board intentionally
-omits a ground pour, so `just drc` reports one `D006` warning and no errors.
+`just check` stops at the first failing recipe. `just drc` passes `design.json` to
+the official DRC, which applies the declared minimum track width, clearance, and
+NC pin list. The sample routes `GND` as a track tree on layer four and omits a
+ground pour, so it reports one `D006` warning and no errors.
 
 ## Native EasyEDA Pro checks
 
@@ -49,13 +51,17 @@ These commands need the desktop client and the local bridge.
 | `just ci` | Run `just verify`, then `just check` against the repository project |
 | `just client-doctor` | Check the EasyEDA Pro version and bridge connectivity |
 | `just client-check` | Run `just client-doctor`, native schematic DRC, netlist export, and native PCB DRC |
-| `just client-screenshots` | Export schematic and PCB PNGs to `build/screenshots` |
+| `just client-screenshots` | Export every schematic page and the PCB as PNG files in `build/screenshots` |
 | `just open` | Open the generated `.eprj3` project in the visible EasyEDA Pro GUI |
 
 On WSL, the build stages client work on a Windows-visible local drive and copies
 the finished project back into the repository. The client build resolves official
 library parts, places symbols, runs the client's `importChanges` operation, and
 uses the result for later checks.
+
+EasyEDA Pro returns a multi-page schematic export as a ZIP archive. The screenshot
+recipe runs `scripts/capture-screenshots.js`, which extracts the PNG entries and
+names each page from `design.sheetNames`.
 
 ## How the layers fit
 

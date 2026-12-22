@@ -7,7 +7,7 @@
 或示例工程的残留引用：
 
 ```bash
-grep -rnE "easyeda-agent-template|example-led" . --exclude-dir=.git --exclude-dir=vendor
+grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exclude-dir=vendor
 ```
 
 ## 改名清单
@@ -15,7 +15,7 @@ grep -rnE "easyeda-agent-template|example-led" . --exclude-dir=.git --exclude-di
 | # | 文件 | 要改什么 |
 | --- | --- | --- |
 | 1 | `design.json` | 设置 `name`；更新器件、网络、板框、原理图和 PCB 坐标、走线及设计规则 |
-| 2 | `hardware/example-led/` | `just build` 生成自己的工程目录后，删除示例工程 |
+| 2 | `hardware/example-env-sensor/` | `just build` 生成自己的工程目录后，删除示例工程 |
 | 3 | `README.md` / `README.zh.md` | 标题、截图、功能列表、文档链接和许可说明 |
 | 4 | `.github/workflows/client-check.yml` | 调整自托管 runner 的标签、`clean_rebuild` 行为和 `LCEDA_PRO_CLI` |
 | 5 | `scripts/easyeda-cli.js` | 根据宿主平台调整 Windows 可执行文件查找或 WSL 路径转换 |
@@ -23,8 +23,9 @@ grep -rnE "easyeda-agent-template|example-led" . --exclude-dir=.git --exclude-di
 | 7 | `vendor/easyeda-eprj3-skill/UPSTREAM.md` | 只有主动更换固定 upstream skill 版本时才更新 |
 
 通常不需要修改的文件包括 `justfile`、`scripts/check-docs.js`、
-`scripts/build-project.js`、`.github/workflows/ci.yml` 和 `.gitattributes`。
-构建脚本会从 `design.json` 推导硬件工程目录。
+`scripts/build-project.js`、`scripts/capture-screenshots.js`、
+`.github/workflows/ci.yml` 和 `.gitattributes`。构建脚本会从 `design.json`
+推导硬件工程目录。
 
 ## 改完之后
 
@@ -60,5 +61,5 @@ EasyEDA Pro 重新生成工程。`just client-check` 执行原生客户端检查
 制造文件。通过 `just check` 和 `just client-check` 不代表已经完成叠层、阻抗、
 铺铜填充、3D 净空或生产签核。
 
-示例中的 `D006` 警告是有意保留的。若要声明 DRC 零警告，请用经过验证的铺铜
-替代缺失的地铜，或者记录该板保持短距离点到点设计的原因。
+样例中的 `D006` 警告是有意保留的，因为它用第 4 层走线树连接 `GND`，没有铺设
+地铜。在把这块板视为可生产设计前，请用经过验证的地铜替换这组走线。

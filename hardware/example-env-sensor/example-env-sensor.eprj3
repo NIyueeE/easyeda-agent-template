@@ -1,0 +1,81 @@
+{
+  "name": "example-env-sensor",
+  "owner_uuid": "10310f301f62acae7ed9beee246dab1d",
+  "creator_uuid": "10310f301f62acae7ed9beee246dab1d",
+  "created_at": "2026-12-22 22:43:31",
+  "updated_at": "2026-12-22 22:43:31",
+  "modifier_uuid": "10310f301f62acae7ed9beee246dab1d",
+  "content": "",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "",
+  "branch_uuid": "",
+  "pcb_count": 1,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "3824da96c0a07912": {
+        "uuid": "3824da96c0a07912",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "0702e2f37698f071": {
+        "uuid": "0702e2f37698f071",
+        "name": "Env_Sensor",
+        "board": "3824da96c0a07912",
+        "source": "",
+        "version": "1797950699948",
+        "updateTime": 1797950699948
+      }
+    },
+    "sheets": {
+      "bd010b4992d3a138": {
+        "uuid": "bd010b4992d3a138",
+        "title": "MCU_Sensor",
+        "schematic_uuid": "0702e2f37698f071",
+        "zIndex": 1,
+        "source": "",
+        "version": "1797950699275",
+        "updateTime": 1797950699275
+      },
+      "949d4e78a4fa7a1b": {
+        "uuid": "949d4e78a4fa7a1b",
+        "title": "Power_USB",
+        "schematic_uuid": "0702e2f37698f071",
+        "zIndex": 1.5,
+        "source": "",
+        "version": "1797950699948",
+        "updateTime": 1797950699948
+      }
+    },
+    "pcbs": {
+      "59a988091ce2def1": {
+        "uuid": "59a988091ce2def1",
+        "title": "Env_Sensor",
+        "board": "3824da96c0a07912",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1797950692799",
+        "updateTime": 1797950692799
+      }
+    },
+    "panels": {},
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "10310f301f62acae7ed9beee246dab1d"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "",
+    "settings": {}
+  }
+}

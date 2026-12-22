@@ -1,6 +1,6 @@
 # easyeda-agent-template
 
-> 一个 EasyEDA Pro 硬件模板：以声明式设计文件为源，内置官方离线检查，并可重复生成 `.eprj3` 工程。
+> 一个 EasyEDA Pro 硬件模板：以声明式设计文件为源，内置官方离线检查，可重复生成 `.eprj3` 工程，并附带一个 30 器件样例板。
 
 [![Offline CI](https://github.com/NIYueeE/easyeda-agent-template/actions/workflows/ci.yml/badge.svg)](https://github.com/NIYueeE/easyeda-agent-template/actions/workflows/ci.yml)
 
@@ -11,14 +11,22 @@
 运行项目 JavaScript。根目录的 `justfile` 提供校验、客户端检查、截图和打开
 工程等入口。
 
-| 原理图 | PCB |
+仓库附带的 `example-env-sensor` 是一块由 USB-C 供电的 ESP32-C3 电路板，包含
+两张原理图页、四层 PCB、AMS1117-3.3 稳压器、SHT31 I2C 传感器、原生 USB、
+复位/启动/用户按键、状态 LED，以及 UART 和 OLED 排针。
+
+| 电源与 USB 原理图 | MCU 与传感器原理图 |
 | --- | --- |
-| ![原理图](docs/images/schematic.png) | ![PCB](docs/images/pcb.png) |
+| ![电源与 USB 原理图](docs/images/schematic-power.png) | ![MCU 与传感器原理图](docs/images/schematic-mcu.png) |
+
+![Env Sensor PCB](docs/images/pcb.png)
 
 ## 功能
 
 - `design.json` 定义电路、约束、布局和铜线，生成文件位于
   `hardware/<design.name>/`。
+- 样例工程包含 30 个器件、两张原理图页、315 段铜线、70 个过孔和一块
+  2600 × 1600 mil 的四层板。
 - 官方 `easyeda-eprj3-skill` `2.2.13` 固定在 `vendor/` 中。
 - 离线门禁覆盖格式、设计意图、ERC、原理图版面、铜皮 DRC、网表和焊盘几何。
 - EasyEDA Pro 命令覆盖原生原理图 DRC、PCB DRC、网表导出、截图、干净重建校验
@@ -64,8 +72,10 @@ Windows 上使用时，可能需要调整 `scripts/easyeda-cli.js`。
   Prettier 和普通 JSON 格式化器会破坏这种布局。
 - 让 EasyEDA Pro 把原理图导入 PCB。离线预设生成可以得到一致的网表，但客户端
   仍可能显示 `Import Changes: Netlist Error`。
-- 示例有意不铺地铜，所以离线 DRC 会报告一个 `D006` 警告。更大的板应先在
-  EasyEDA Pro 中规划并填充铺铜，再执行原生检查。
+- `just drc` 会把 `design.json` 传给官方 DRC，使用声明的线宽、间距和 NC 引脚，
+  不采用工具的默认回退值。
+- 样例把 `GND` 作为第 4 层的走线树连接，未铺设铜皮，因此离线 DRC 会报告一个
+  `D006` 警告。在把这块板视为可生产设计前，需要补充并验证地铜。
 
 ## 文档
 

@@ -8,7 +8,7 @@ checklist below covers the files to change for your own board. To find leftover
 references to the template or example project:
 
 ```bash
-grep -rnE "easyeda-agent-template|example-led" . --exclude-dir=.git --exclude-dir=vendor
+grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exclude-dir=vendor
 ```
 
 ## Rename checklist
@@ -16,7 +16,7 @@ grep -rnE "easyeda-agent-template|example-led" . --exclude-dir=.git --exclude-di
 | # | File | What to change |
 | --- | --- | --- |
 | 1 | `design.json` | Set `name`; update parts, nets, board outline, schematic and PCB coordinates, tracks, and design rules |
-| 2 | `hardware/example-led/` | Remove it after `just build` creates your own project directory |
+| 2 | `hardware/example-env-sensor/` | Remove it after `just build` creates your own project directory |
 | 3 | `README.md` / `README.zh.md` | Title, screenshots, feature list, documentation links, and license text |
 | 4 | `.github/workflows/client-check.yml` | Adjust runner labels, the `clean_rebuild` behavior, and `LCEDA_PRO_CLI` for your self-hosted runner |
 | 5 | `scripts/easyeda-cli.js` | Adjust Windows executable lookup or WSL path conversion for your host platform |
@@ -24,8 +24,9 @@ grep -rnE "easyeda-agent-template|example-led" . --exclude-dir=.git --exclude-di
 | 7 | `vendor/easyeda-eprj3-skill/UPSTREAM.md` | Update only when you deliberately change the pinned upstream skill revision |
 
 Files that normally need no edit: `justfile`, `scripts/check-docs.js`,
-`scripts/build-project.js`, `.github/workflows/ci.yml`, and `.gitattributes`.
-The build scripts derive the hardware directory from `design.json`.
+`scripts/build-project.js`, `scripts/capture-screenshots.js`,
+`.github/workflows/ci.yml`, and `.gitattributes`. The build scripts derive the
+hardware directory from `design.json`.
 
 ## After renaming
 
@@ -64,6 +65,6 @@ the fabrication files you plan to ship. Passing `just check` and
 `just client-check` does not cover stackup, impedance, copper-pour fill, 3D
 clearance, or manufacturing sign-off.
 
-The example's `D006` warning is intentional. Replace the missing ground pour with
-a verified fill, or record why the board remains a short point-to-point design
-before claiming a zero-warning DRC.
+The sample's `D006` warning is intentional because it routes `GND` as a track tree
+on layer four instead of a copper pour. Replace that with a verified ground fill
+before treating the board as production-ready.

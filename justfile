@@ -46,7 +46,7 @@ lint: _require-bun
 
 # Run the offline copper DRC precheck.
 drc: _require-bun
-    @{{bun_bin}} {{skill_dir}}/scripts/drc.js --dir {{project_dir}} --json --min-score 90
+    @{{bun_bin}} {{skill_dir}}/scripts/drc.js --dir {{project_dir}} --design {{design}} --json --min-score 90
 
 # Compare schematic and PCB netlists pin by pin.
 netcheck: _require-bun
@@ -95,9 +95,7 @@ client-pcb-drc: client-sync
 
 # Export schematic and PCB screenshots to build/screenshots.
 client-screenshots: client-sync
-    @mkdir -p {{build_dir}}/screenshots
-    @LCEDA_PRO_REAL_CLI="{{client_cli}}" LCEDA_PRO_CLI="{{client_wrapper}}" {{bun_bin}} {{skill_dir}}/scripts/eda.js screenshot --dir {{client_project_dir}} --out {{build_dir}}/screenshots --doc sch
-    @LCEDA_PRO_REAL_CLI="{{client_cli}}" LCEDA_PRO_CLI="{{client_wrapper}}" {{bun_bin}} {{skill_dir}}/scripts/eda.js screenshot --dir {{client_project_dir}} --out {{build_dir}}/screenshots --doc pcb
+    @LCEDA_PRO_REAL_CLI="{{client_cli}}" LCEDA_PRO_CLI="{{client_wrapper}}" {{bun_bin}} scripts/capture-screenshots.js
 
 # Run all native EasyEDA Pro checks.
 client-check: client-doctor client-sch-drc client-netlist client-pcb-drc

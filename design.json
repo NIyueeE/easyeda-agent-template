@@ -1,53 +1,340 @@
 {
-  "name": "example-led",
-  "pcbName": "LED_Indicator",
-  "description": "Example EasyEDA agent project: a 5 V LED indicator with a 2-pin input, 330 ohm resistor, and red 0603 LED.",
+  "name": "example-env-sensor",
+  "pcbName": "Env_Sensor",
+  "description": "USB-C powered ESP32-C3 environmental sensor node with native USB, SHT31 I2C sensing, UART and OLED headers, reset/boot/user controls, and a 4-layer PCB.",
   "sheet": {
-    "schematic": "LED_Indicator",
-    "name": "Power_Indicator"
+    "schematic": "Env_Sensor",
+    "name": "Power_USB"
   },
+  "sheets": 2,
+  "sheetNames": [
+    "Power_USB",
+    "MCU_Sensor"
+  ],
   "board": {
-    "width": 1150,
-    "height": 500,
-    "layers": 2
+    "width": 2600,
+    "height": 1600,
+    "layers": 4
   },
   "powers": {
     "+5V": "up",
+    "3V3": "up",
     "GND": "down"
   },
   "blocks": [
     {
-      "title": "5V LED INDICATOR",
+      "title": "USB-C INPUT",
+      "sheet": 1,
       "parts": [
         "J1",
         "R1",
+        "R2"
+      ]
+    },
+    {
+      "title": "3V3 REGULATOR",
+      "sheet": 1,
+      "parts": [
+        "C1",
+        "C2",
+        "U1",
+        "C3",
+        "C4",
+        "R3",
         "D1"
+      ]
+    },
+    {
+      "title": "ESP32-C3 CORE",
+      "sheet": 2,
+      "parts": [
+        "U2",
+        "C5",
+        "R4",
+        "C6",
+        "SW1",
+        "R5",
+        "SW2",
+        "R6",
+        "C7",
+        "SW3",
+        "R7",
+        "D2",
+        "R10",
+        "R11"
+      ]
+    },
+    {
+      "title": "SHT31 + HEADERS",
+      "sheet": 2,
+      "parts": [
+        "U3",
+        "C8",
+        "R8",
+        "R9",
+        "H1",
+        "H2"
       ]
     }
   ],
   "parts": [
     {
       "id": "J1",
-      "ic": "B-2100S02P-A110",
-      "lcsc": "C124375",
-      "value": "5V IN",
+      "ic": "TYPE-C-USB-5-s",
+      "lcsc": "C9900006502",
+      "value": "USB-C",
+      "autoNC": true,
+      "pins": {
+        "8": "GND",
+        "9": "GND",
+        "10": "GND",
+        "11": "GND",
+        "A1B12": "GND",
+        "A4B9": "+5V",
+        "A5": "USB_CC1",
+        "A6": "USB_DP_CONN",
+        "A7": "USB_DM_CONN",
+        "A8": "NC",
+        "B1A12": "GND",
+        "B4A9": "+5V",
+        "B5": "USB_CC2",
+        "B6": "USB_DP_CONN",
+        "B7": "USB_DM_CONN",
+        "B8": "NC"
+      }
+    },
+    {
+      "id": "R1",
+      "ic": "0603WAF5101T5E",
+      "lcsc": "C23186",
+      "value": "5.1k",
+      "pins": {
+        "1": "USB_CC1",
+        "2": "GND"
+      }
+    },
+    {
+      "id": "R2",
+      "ic": "0603WAF5101T5E",
+      "lcsc": "C23186",
+      "value": "5.1k",
+      "pins": {
+        "1": "USB_CC2",
+        "2": "GND"
+      }
+    },
+    {
+      "id": "C1",
+      "ic": "CL21A106KAYNNNE_C2922480",
+      "lcsc": "C2922480",
+      "value": "10uF",
       "pins": {
         "1": "+5V",
         "2": "GND"
       }
     },
     {
-      "id": "R1",
-      "ic": "0603WAF3300T5E",
-      "lcsc": "C23138",
-      "value": "330R",
+      "id": "C2",
+      "ic": "CL10B104KB8NNNC",
+      "lcsc": "C1591",
+      "value": "100nF",
       "pins": {
         "1": "+5V",
-        "2": "LED_A"
+        "2": "GND"
+      }
+    },
+    {
+      "id": "U1",
+      "ic": "AMS1117-3.3_C6186",
+      "lcsc": "C6186",
+      "value": "AMS1117-3.3",
+      "pins": {
+        "1": "GND",
+        "2": "3V3",
+        "3": "+5V",
+        "4": "3V3"
+      }
+    },
+    {
+      "id": "C3",
+      "ic": "CL21A106KAYNNNE_C2922480",
+      "lcsc": "C2922480",
+      "value": "10uF",
+      "pins": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "id": "C4",
+      "ic": "CL10B104KB8NNNC",
+      "lcsc": "C1591",
+      "value": "100nF",
+      "pins": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "id": "R3",
+      "ic": "0603WAF1001T5E",
+      "lcsc": "C21190",
+      "value": "1k",
+      "pins": {
+        "1": "3V3",
+        "2": "PWR_LED"
       }
     },
     {
       "id": "D1",
+      "ic": "KT-0805G",
+      "lcsc": "C2297",
+      "value": "GREEN",
+      "polarity": {
+        "1": "+",
+        "2": "-"
+      },
+      "pins": {
+        "1": "PWR_LED",
+        "2": "GND"
+      }
+    },
+    {
+      "id": "U2",
+      "ic": "ESP32-C3-WROOM-02-N4_C2934560",
+      "lcsc": "C2934560",
+      "value": "ESP32-C3",
+      "autoNC": true,
+      "pins": {
+        "1": "3V3",
+        "2": "EN",
+        "3": "I2C_SDA",
+        "4": "I2C_SCL",
+        "5": "STATUS_LED",
+        "6": "USER_BTN",
+        "7": "NC",
+        "8": "BOOT",
+        "9": "GND",
+        "10": "NC",
+        "11": "UART_RX",
+        "12": "UART_TX",
+        "13": "USB_DM",
+        "14": "USB_DP",
+        "15": "NC",
+        "16": "NC",
+        "17": "NC",
+        "18": "NC",
+        "19": "GND"
+      }
+    },
+    {
+      "id": "C5",
+      "ic": "CL10B104KB8NNNC",
+      "lcsc": "C1591",
+      "value": "100nF",
+      "pins": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "id": "R4",
+      "ic": "0603WAF1002T5E",
+      "lcsc": "C25804",
+      "value": "10k",
+      "pins": {
+        "1": "3V3",
+        "2": "EN"
+      }
+    },
+    {
+      "id": "C6",
+      "ic": "CL10A105KB8NNNC",
+      "lcsc": "C15849",
+      "value": "1uF",
+      "pins": {
+        "1": "EN",
+        "2": "GND"
+      }
+    },
+    {
+      "id": "SW1",
+      "ic": "TS-1187A-B-A-B",
+      "lcsc": "C318884",
+      "value": "RESET",
+      "pins": {
+        "1": "EN",
+        "2": "EN",
+        "3": "GND",
+        "4": "GND"
+      }
+    },
+    {
+      "id": "R5",
+      "ic": "0603WAF1002T5E",
+      "lcsc": "C25804",
+      "value": "10k",
+      "pins": {
+        "1": "3V3",
+        "2": "BOOT"
+      }
+    },
+    {
+      "id": "SW2",
+      "ic": "TS-1187A-B-A-B",
+      "lcsc": "C318884",
+      "value": "BOOT",
+      "pins": {
+        "1": "BOOT",
+        "2": "BOOT",
+        "3": "GND",
+        "4": "GND"
+      }
+    },
+    {
+      "id": "R6",
+      "ic": "0603WAF1002T5E",
+      "lcsc": "C25804",
+      "value": "10k",
+      "pins": {
+        "1": "3V3",
+        "2": "USER_BTN"
+      }
+    },
+    {
+      "id": "C7",
+      "ic": "CL10B104KB8NNNC",
+      "lcsc": "C1591",
+      "value": "100nF",
+      "pins": {
+        "1": "USER_BTN",
+        "2": "GND"
+      }
+    },
+    {
+      "id": "SW3",
+      "ic": "TS-1187A-B-A-B",
+      "lcsc": "C318884",
+      "value": "USER",
+      "pins": {
+        "1": "USER_BTN",
+        "2": "USER_BTN",
+        "3": "GND",
+        "4": "GND"
+      }
+    },
+    {
+      "id": "R7",
+      "ic": "0603WAF1001T5E",
+      "lcsc": "C21190",
+      "value": "1k",
+      "pins": {
+        "1": "STATUS_LED",
+        "2": "STATUS_LED_A"
+      }
+    },
+    {
+      "id": "D2",
       "ic": "KT-0603R",
       "lcsc": "C2286",
       "value": "RED",
@@ -56,139 +343,3535 @@
         "2": "-"
       },
       "pins": {
-        "1": "LED_A",
+        "1": "STATUS_LED_A",
         "2": "GND"
+      }
+    },
+    {
+      "id": "R10",
+      "ic": "0603WAF220JT5E",
+      "lcsc": "C23345",
+      "value": "22R",
+      "pins": {
+        "1": "USB_DP_CONN",
+        "2": "USB_DP"
+      }
+    },
+    {
+      "id": "R11",
+      "ic": "0603WAF220JT5E",
+      "lcsc": "C23345",
+      "value": "22R",
+      "pins": {
+        "1": "USB_DM_CONN",
+        "2": "USB_DM"
+      }
+    },
+    {
+      "id": "U3",
+      "ic": "SHT31-DIS-B2.5kS",
+      "lcsc": "C80862",
+      "value": "SHT31",
+      "pins": {
+        "1": "I2C_SDA",
+        "2": "GND",
+        "3": "NC",
+        "4": "I2C_SCL",
+        "5": "3V3",
+        "6": "3V3",
+        "7": "GND",
+        "8": "GND",
+        "9": "GND"
+      },
+      "autoNC": true
+    },
+    {
+      "id": "C8",
+      "ic": "CL10B104KB8NNNC",
+      "lcsc": "C1591",
+      "value": "100nF",
+      "pins": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "id": "R8",
+      "ic": "0603WAF4701T5E",
+      "lcsc": "C23162",
+      "value": "4.7k",
+      "pins": {
+        "1": "3V3",
+        "2": "I2C_SDA"
+      }
+    },
+    {
+      "id": "R9",
+      "ic": "0603WAF4701T5E",
+      "lcsc": "C23162",
+      "value": "4.7k",
+      "pins": {
+        "1": "3V3",
+        "2": "I2C_SCL"
+      }
+    },
+    {
+      "id": "H1",
+      "ic": "B-2100S04P-A110",
+      "lcsc": "C124378",
+      "value": "UART",
+      "pins": {
+        "1": "3V3",
+        "2": "GND",
+        "3": "UART_TX",
+        "4": "UART_RX"
+      }
+    },
+    {
+      "id": "H2",
+      "ic": "B-2100S04P-A110",
+      "lcsc": "C124378",
+      "value": "I2C",
+      "pins": {
+        "1": "3V3",
+        "2": "GND",
+        "3": "I2C_SCL",
+        "4": "I2C_SDA"
       }
     }
   ],
   "expect": {
+    "decoupling": true,
     "valueRange": [
       {
         "ref": "R1",
-        "min": "100R",
-        "max": "1k"
+        "min": "4.7k",
+        "max": "5.6k"
+      },
+      {
+        "ref": "R2",
+        "min": "4.7k",
+        "max": "5.6k"
+      },
+      {
+        "ref": "R10",
+        "min": "18R",
+        "max": "39R"
+      },
+      {
+        "ref": "R11",
+        "min": "18R",
+        "max": "39R"
       }
     ]
   },
   "sch": {
     "place": {
       "J1": [
-        300,
-        300,
+        400,
+        450,
         0
       ],
       "R1": [
-        600,
-        300,
+        120,
+        250,
+        180
+      ],
+      "R2": [
+        640,
+        520,
+        0
+      ],
+      "C1": [
+        1120,
+        580,
+        0
+      ],
+      "C2": [
+        1240,
+        580,
+        0
+      ],
+      "U1": [
+        1200,
+        400,
+        0
+      ],
+      "C3": [
+        1360,
+        520,
+        0
+      ],
+      "C4": [
+        1360,
+        420,
+        0
+      ],
+      "R3": [
+        1140,
+        240,
         0
       ],
       "D1": [
-        900,
-        300,
+        1280,
+        240,
         180
+      ],
+      "C5": [
+        760,
+        900,
+        0
+      ],
+      "SW1": [
+        140,
+        930,
+        0
+      ],
+      "R4": [
+        230,
+        1000,
+        0
+      ],
+      "C6": [
+        230,
+        900,
+        180
+      ],
+      "SW2": [
+        140,
+        710,
+        0
+      ],
+      "R5": [
+        230,
+        780,
+        0
+      ],
+      "SW3": [
+        140,
+        470,
+        0
+      ],
+      "R6": [
+        230,
+        540,
+        0
+      ],
+      "C7": [
+        230,
+        440,
+        180
+      ],
+      "R7": [
+        120,
+        320,
+        0
+      ],
+      "D2": [
+        220,
+        320,
+        180
+      ],
+      "R10": [
+        990,
+        800,
+        180
+      ],
+      "R11": [
+        1040,
+        750,
+        180
+      ],
+      "U2": [
+        900,
+        800,
+        0
+      ],
+      "U3": [
+        1580,
+        780,
+        0
+      ],
+      "C8": [
+        1380,
+        980,
+        0
+      ],
+      "R8": [
+        1700,
+        980,
+        0
+      ],
+      "R9": [
+        1700,
+        920,
+        0
+      ],
+      "H1": [
+        1540,
+        600,
+        0
+      ],
+      "H2": [
+        1540,
+        380,
+        0
       ]
     },
     "frames": {
       "1": [
-        200,
-        180,
+        40,
+        120,
+        980,
+        760
+      ],
+      "2": [
         1020,
-        400
+        120,
+        1620,
+        760
+      ],
+      "3": [
+        40,
+        100,
+        1280,
+        1080
+      ],
+      "4": [
+        1320,
+        100,
+        1900,
+        1080
       ]
     },
     "wires": [
       {
-        "net": "+5V",
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
         "points": [
           [
-            280,
-            305
+            355,
+            475
           ],
           [
-            280,
-            340
+            325,
+            475
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            325,
+            475
           ],
           [
-            580,
-            340
+            325,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            355,
+            465
           ],
           [
-            580,
+            295,
+            465
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC1",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            355,
+            425
+          ],
+          [
+            300,
+            425
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC1",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            300,
+            425
+          ],
+          [
+            300,
+            250
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC1",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            300,
+            250
+          ],
+          [
+            140,
+            250
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            355,
+            445
+          ],
+          [
+            210,
+            445
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            210,
+            445
+          ],
+          [
+            210,
             300
           ]
         ]
       },
       {
-        "net": "LED_A",
+        "net": "USB_DP_CONN",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            355,
+            435
+          ],
+          [
+            240,
+            435
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            240,
+            435
+          ],
+          [
+            240,
+            350
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            390,
+            495
+          ],
+          [
+            390,
+            530
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            390,
+            530
+          ],
+          [
+            410,
+            530
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            410,
+            530
+          ],
+          [
+            410,
+            495
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            390,
+            530
+          ],
+          [
+            390,
+            555
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            390,
+            405
+          ],
+          [
+            390,
+            370
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            390,
+            370
+          ],
+          [
+            410,
+            370
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            410,
+            370
+          ],
+          [
+            410,
+            405
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            390,
+            370
+          ],
+          [
+            390,
+            345
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            100,
+            250
+          ],
+          [
+            70,
+            250
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC2",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            445,
+            475
+          ],
+          [
+            560,
+            475
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC2",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            560,
+            475
+          ],
+          [
+            560,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC2",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            560,
+            520
+          ],
+          [
+            620,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            445,
+            465
+          ],
+          [
+            740,
+            465
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            740,
+            465
+          ],
+          [
+            740,
+            350
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            445,
+            455
+          ],
+          [
+            710,
+            455
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            710,
+            455
+          ],
+          [
+            710,
+            300
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            445,
+            435
+          ],
+          [
+            540,
+            435
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            540,
+            435
+          ],
+          [
+            540,
+            360
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            445,
+            425
+          ],
+          [
+            500,
+            425
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            500,
+            425
+          ],
+          [
+            500,
+            390
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            660,
+            520
+          ],
+          [
+            700,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1100,
+            580
+          ],
+          [
+            1070,
+            580
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1140,
+            580
+          ],
+          [
+            1170,
+            580
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1220,
+            580
+          ],
+          [
+            1200,
+            580
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1260,
+            580
+          ],
+          [
+            1290,
+            580
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1155,
+            410
+          ],
+          [
+            1140,
+            410
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1140,
+            410
+          ],
+          [
+            1140,
+            445
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1140,
+            445
+          ],
+          [
+            1120,
+            445
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1155,
+            400
+          ],
+          [
+            1115,
+            400
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1115,
+            400
+          ],
+          [
+            1115,
+            365
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1155,
+            390
+          ],
+          [
+            1135,
+            390
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1245,
+            400
+          ],
+          [
+            1275,
+            400
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1340,
+            520
+          ],
+          [
+            1310,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1380,
+            520
+          ],
+          [
+            1410,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1340,
+            420
+          ],
+          [
+            1310,
+            420
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1380,
+            420
+          ],
+          [
+            1410,
+            420
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1120,
+            240
+          ],
+          [
+            1090,
+            240
+          ]
+        ]
+      },
+      {
+        "net": "PWR_LED",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1160,
+            240
+          ],
+          [
+            1260,
+            240
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "label": false,
+        "points": [
+          [
+            1300,
+            240
+          ],
+          [
+            1330,
+            240
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            860,
+            835
+          ],
+          [
+            820,
+            835
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            860,
+            755
+          ],
+          [
+            820,
+            755
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            820,
+            755
+          ],
+          [
+            820,
+            725
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            860,
+            825
+          ],
+          [
+            500,
+            825
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            500,
+            825
+          ],
+          [
+            500,
+            160
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            860,
+            815
+          ],
+          [
+            530,
+            815
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            530,
+            815
+          ],
+          [
+            530,
+            190
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            860,
+            805
+          ],
+          [
+            560,
+            805
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            560,
+            805
+          ],
+          [
+            560,
+            220
+          ]
+        ]
+      },
+      {
+        "net": "STATUS_LED",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            860,
+            795
+          ],
+          [
+            590,
+            795
+          ]
+        ]
+      },
+      {
+        "net": "STATUS_LED",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            590,
+            795
+          ],
+          [
+            590,
+            250
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            860,
+            785
+          ],
+          [
+            620,
+            785
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "label": false,
         "points": [
           [
             620,
-            300
+            785
           ],
           [
-            880,
-            300
+            620,
+            280
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            860,
+            765
+          ],
+          [
+            650,
+            765
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            650,
+            765
+          ],
+          [
+            650,
+            310
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            940,
+            795
+          ],
+          [
+            970,
+            795
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            970,
+            795
+          ],
+          [
+            970,
+            800
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1010,
+            800
+          ],
+          [
+            1090,
+            800
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1090,
+            800
+          ],
+          [
+            1090,
+            600
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            940,
+            785
+          ],
+          [
+            1020,
+            785
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1020,
+            785
+          ],
+          [
+            1020,
+            750
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1060,
+            750
+          ],
+          [
+            1060,
+            560
+          ]
+        ]
+      },
+      {
+        "net": "UART_TX",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            940,
+            775
+          ],
+          [
+            1010,
+            775
+          ]
+        ]
+      },
+      {
+        "net": "UART_TX",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1010,
+            775
+          ],
+          [
+            1010,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "UART_RX",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            940,
+            765
+          ],
+          [
+            980,
+            765
+          ]
+        ]
+      },
+      {
+        "net": "UART_RX",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            980,
+            765
+          ],
+          [
+            980,
+            480
           ]
         ]
       },
       {
         "net": "GND",
+        "sheet": 2,
+        "label": false,
         "points": [
           [
-            280,
-            295
+            940,
+            845
           ],
           [
-            280,
-            260
+            980,
+            845
           ]
         ]
       },
       {
         "net": "GND",
+        "sheet": 2,
+        "label": false,
         "points": [
           [
-            920,
-            300
+            980,
+            845
           ],
           [
-            920,
-            260
+            980,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            740,
+            900
+          ],
+          [
+            710,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            780,
+            900
+          ],
+          [
+            810,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            250,
+            1000
+          ],
+          [
+            280,
+            1000
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            250,
+            900
+          ],
+          [
+            280,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            160,
+            940
+          ],
+          [
+            280,
+            940
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            280,
+            900
+          ],
+          [
+            280,
+            1040
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            280,
+            1040
+          ],
+          [
+            300,
+            1040
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            120,
+            940
+          ],
+          [
+            90,
+            940
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            90,
+            940
+          ],
+          [
+            90,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            90,
+            980
+          ],
+          [
+            160,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            160,
+            980
+          ],
+          [
+            160,
+            940
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            210,
+            1000
+          ],
+          [
+            180,
+            1000
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            210,
+            900
+          ],
+          [
+            180,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            120,
+            910
+          ],
+          [
+            90,
+            910
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            90,
+            910
+          ],
+          [
+            90,
+            880
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            160,
+            910
+          ],
+          [
+            200,
+            910
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            200,
+            910
+          ],
+          [
+            200,
+            880
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            250,
+            780
+          ],
+          [
+            280,
+            780
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            160,
+            720
+          ],
+          [
+            280,
+            720
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            280,
+            720
+          ],
+          [
+            280,
+            880
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            280,
+            880
+          ],
+          [
+            300,
+            880
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            120,
+            720
+          ],
+          [
+            90,
+            720
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            90,
+            720
+          ],
+          [
+            90,
+            760
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            90,
+            760
+          ],
+          [
+            160,
+            760
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            160,
+            760
+          ],
+          [
+            160,
+            720
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            210,
+            780
+          ],
+          [
+            180,
+            780
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            120,
+            690
+          ],
+          [
+            90,
+            690
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            90,
+            690
+          ],
+          [
+            90,
+            660
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            160,
+            690
+          ],
+          [
+            200,
+            690
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            200,
+            690
+          ],
+          [
+            200,
+            660
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            250,
+            540
+          ],
+          [
+            280,
+            540
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            250,
+            440
+          ],
+          [
+            280,
+            440
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            160,
+            480
+          ],
+          [
+            280,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            280,
+            440
+          ],
+          [
+            280,
+            640
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            280,
+            640
+          ],
+          [
+            300,
+            640
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            120,
+            480
+          ],
+          [
+            90,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            90,
+            480
+          ],
+          [
+            90,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            90,
+            520
+          ],
+          [
+            160,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            160,
+            520
+          ],
+          [
+            160,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            210,
+            540
+          ],
+          [
+            180,
+            540
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            210,
+            440
+          ],
+          [
+            180,
+            440
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            120,
+            450
+          ],
+          [
+            90,
+            450
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            90,
+            450
+          ],
+          [
+            90,
+            420
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            160,
+            450
+          ],
+          [
+            200,
+            450
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            200,
+            450
+          ],
+          [
+            200,
+            420
+          ]
+        ]
+      },
+      {
+        "net": "STATUS_LED_A",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            140,
+            320
+          ],
+          [
+            200,
+            320
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            240,
+            320
+          ],
+          [
+            270,
+            320
+          ]
+        ]
+      },
+      {
+        "net": "STATUS_LED",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            100,
+            320
+          ],
+          [
+            70,
+            320
+          ]
+        ]
+      },
+      {
+        "net": "STATUS_LED",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            70,
+            320
+          ],
+          [
+            70,
+            360
+          ]
+        ]
+      },
+      {
+        "net": "STATUS_LED",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            70,
+            360
+          ],
+          [
+            300,
+            360
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1520,
+            800
+          ],
+          [
+            1440,
+            800
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1440,
+            800
+          ],
+          [
+            1440,
+            760
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1520,
+            790
+          ],
+          [
+            1460,
+            790
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1460,
+            790
+          ],
+          [
+            1460,
+            740
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1520,
+            770
+          ],
+          [
+            1480,
+            770
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1480,
+            770
+          ],
+          [
+            1480,
+            700
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1640,
+            800
+          ],
+          [
+            1800,
+            800
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1800,
+            800
+          ],
+          [
+            1800,
+            660
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1640,
+            790
+          ],
+          [
+            1770,
+            790
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1770,
+            790
+          ],
+          [
+            1770,
+            680
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1640,
+            780
+          ],
+          [
+            1740,
+            780
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1740,
+            780
+          ],
+          [
+            1740,
+            700
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1640,
+            770
+          ],
+          [
+            1710,
+            770
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1710,
+            770
+          ],
+          [
+            1710,
+            710
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1640,
+            760
+          ],
+          [
+            1680,
+            760
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1680,
+            760
+          ],
+          [
+            1680,
+            730
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1360,
+            980
+          ],
+          [
+            1330,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1400,
+            980
+          ],
+          [
+            1430,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1680,
+            980
+          ],
+          [
+            1650,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1720,
+            980
+          ],
+          [
+            1760,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1760,
+            980
+          ],
+          [
+            1760,
+            940
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1680,
+            920
+          ],
+          [
+            1650,
+            920
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1720,
+            920
+          ],
+          [
+            1760,
+            920
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1760,
+            920
+          ],
+          [
+            1760,
+            880
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1520,
+            615
+          ],
+          [
+            1490,
+            615
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1490,
+            615
+          ],
+          [
+            1490,
+            660
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1520,
+            605
+          ],
+          [
+            1460,
+            605
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1460,
+            605
+          ],
+          [
+            1460,
+            630
+          ]
+        ]
+      },
+      {
+        "net": "UART_TX",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1520,
+            595
+          ],
+          [
+            1400,
+            595
+          ]
+        ]
+      },
+      {
+        "net": "UART_TX",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1400,
+            595
+          ],
+          [
+            1400,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "UART_RX",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1520,
+            585
+          ],
+          [
+            1430,
+            585
+          ]
+        ]
+      },
+      {
+        "net": "UART_RX",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1430,
+            585
+          ],
+          [
+            1430,
+            560
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1520,
+            395
+          ],
+          [
+            1490,
+            395
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1490,
+            395
+          ],
+          [
+            1490,
+            430
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1520,
+            385
+          ],
+          [
+            1460,
+            385
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1460,
+            385
+          ],
+          [
+            1460,
+            410
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1520,
+            375
+          ],
+          [
+            1400,
+            375
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1400,
+            375
+          ],
+          [
+            1400,
+            300
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1520,
+            365
+          ],
+          [
+            1430,
+            365
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "sheet": 2,
+        "label": false,
+        "points": [
+          [
+            1430,
+            365
+          ],
+          [
+            1430,
+            330
           ]
         ]
       }
     ],
     "flags": [
       {
-        "net": "+5V",
+        "net": "GND",
+        "sheet": 1,
         "at": [
-          280,
-          340
+          325,
+          520
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "+5V",
+        "sheet": 1,
+        "at": [
+          295,
+          465
         ],
         "kind": "up"
       },
       {
         "net": "GND",
+        "sheet": 1,
         "at": [
-          280,
-          260
+          70,
+          250
         ],
         "kind": "down"
       },
       {
         "net": "GND",
+        "sheet": 1,
         "at": [
-          920,
-          260
+          390,
+          555
         ],
         "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "at": [
+          390,
+          345
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "at": [
+          700,
+          520
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "at": [
+          540,
+          360
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "+5V",
+        "sheet": 1,
+        "at": [
+          500,
+          390
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "+5V",
+        "sheet": 1,
+        "at": [
+          1070,
+          580
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "at": [
+          1170,
+          580
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "+5V",
+        "sheet": 1,
+        "at": [
+          1200,
+          580
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "at": [
+          1290,
+          580
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "at": [
+          1120,
+          445
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 1,
+        "at": [
+          1115,
+          365
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "+5V",
+        "sheet": 1,
+        "at": [
+          1135,
+          390
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "3V3",
+        "sheet": 1,
+        "at": [
+          1275,
+          400
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "3V3",
+        "sheet": 1,
+        "at": [
+          1310,
+          520
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "at": [
+          1410,
+          520
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 1,
+        "at": [
+          1310,
+          420
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "at": [
+          1410,
+          420
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 1,
+        "at": [
+          1090,
+          240
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 1,
+        "at": [
+          1330,
+          240
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "at": [
+          820,
+          835
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          820,
+          725
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          980,
+          900
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "at": [
+          710,
+          900
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          810,
+          900
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "at": [
+          180,
+          1000
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          180,
+          900
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          90,
+          880
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          200,
+          880
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "at": [
+          180,
+          780
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          90,
+          660
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          200,
+          660
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "at": [
+          180,
+          540
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          180,
+          440
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          90,
+          420
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          200,
+          420
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          270,
+          320
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          1800,
+          660
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "at": [
+          1740,
+          700
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          1460,
+          740
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          1770,
+          680
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "at": [
+          1710,
+          710
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          1680,
+          730
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "at": [
+          1330,
+          980
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          1430,
+          980
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "at": [
+          1650,
+          980
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "at": [
+          1650,
+          920
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "at": [
+          1490,
+          660
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          1460,
+          630
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "3V3",
+        "sheet": 2,
+        "at": [
+          1490,
+          430
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "sheet": 2,
+        "at": [
+          1460,
+          410
+        ],
+        "kind": "down"
+      }
+    ],
+    "ports": [
+      {
+        "net": "USB_DM_CONN",
+        "sheet": 1,
+        "at": [
+          210,
+          300
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "USB_DP_CONN",
+        "sheet": 1,
+        "at": [
+          240,
+          350
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "USB_DP_CONN",
+        "sheet": 1,
+        "at": [
+          740,
+          350
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "USB_DM_CONN",
+        "sheet": 1,
+        "at": [
+          710,
+          300
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "at": [
+          500,
+          160
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "I2C_SDA",
+        "sheet": 2,
+        "at": [
+          530,
+          190
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "I2C_SCL",
+        "sheet": 2,
+        "at": [
+          560,
+          220
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "STATUS_LED",
+        "sheet": 2,
+        "at": [
+          590,
+          250
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "at": [
+          620,
+          280
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "BOOT",
+        "sheet": 2,
+        "at": [
+          650,
+          310
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "USB_DP_CONN",
+        "sheet": 2,
+        "at": [
+          1090,
+          600
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "USB_DM_CONN",
+        "sheet": 2,
+        "at": [
+          1060,
+          560
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "UART_TX",
+        "sheet": 2,
+        "at": [
+          1010,
+          520
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "UART_RX",
+        "sheet": 2,
+        "at": [
+          980,
+          480
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "EN",
+        "sheet": 2,
+        "at": [
+          300,
+          1040
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "BOOT",
+        "sheet": 2,
+        "at": [
+          300,
+          880
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "USER_BTN",
+        "sheet": 2,
+        "at": [
+          300,
+          640
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "STATUS_LED",
+        "sheet": 2,
+        "at": [
+          300,
+          360
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "I2C_SDA",
+        "sheet": 2,
+        "at": [
+          1440,
+          760
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "I2C_SCL",
+        "sheet": 2,
+        "at": [
+          1480,
+          700
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "I2C_SDA",
+        "sheet": 2,
+        "at": [
+          1760,
+          940
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "I2C_SCL",
+        "sheet": 2,
+        "at": [
+          1760,
+          880
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "UART_TX",
+        "sheet": 2,
+        "at": [
+          1400,
+          520
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "UART_RX",
+        "sheet": 2,
+        "at": [
+          1430,
+          560
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "I2C_SCL",
+        "sheet": 2,
+        "at": [
+          1400,
+          300
+        ],
+        "kind": "BI"
+      },
+      {
+        "net": "I2C_SDA",
+        "sheet": 2,
+        "at": [
+          1430,
+          330
+        ],
+        "kind": "BI"
       }
     ]
   },
   "pcb": {
+    "mode": "routed",
     "rules": {
       "clearance": 10,
-      "trackWidth": 8,
+      "trackWidth": 6,
       "edgeClearance": 12,
       "minDrill": 12,
       "minRing": 4,
@@ -196,84 +3879,5514 @@
     },
     "place": {
       "J1": [
-        250,
-        260.002,
-        0
+        208,
+        800,
+        270
       ],
       "R1": [
-        650,
-        260.002,
+        620,
+        900,
+        0
+      ],
+      "R2": [
+        620,
+        680,
+        0
+      ],
+      "C1": [
+        680,
+        1340,
+        0
+      ],
+      "C2": [
+        840,
+        1340,
+        0
+      ],
+      "U1": [
+        800,
+        1080,
+        0
+      ],
+      "C3": [
+        1090,
+        1160,
+        0
+      ],
+      "C4": [
+        1090,
+        1060,
+        0
+      ],
+      "R3": [
+        1060,
+        900,
         0
       ],
       "D1": [
-        950,
-        260.002,
+        1230,
+        900,
         180
+      ],
+      "U2": [
+        2080,
+        980,
+        0
+      ],
+      "C5": [
+        1570,
+        1360,
+        0
+      ],
+      "R4": [
+        1570,
+        1020,
+        0
+      ],
+      "C6": [
+        1570,
+        900,
+        0
+      ],
+      "SW1": [
+        1400,
+        1180,
+        0
+      ],
+      "R5": [
+        1570,
+        650,
+        0
+      ],
+      "SW2": [
+        1300,
+        650,
+        0
+      ],
+      "R6": [
+        1570,
+        480,
+        0
+      ],
+      "C7": [
+        1570,
+        380,
+        0
+      ],
+      "SW3": [
+        1300,
+        380,
+        0
+      ],
+      "R7": [
+        1760,
+        620,
+        0
+      ],
+      "D2": [
+        1900,
+        619.998,
+        180
+      ],
+      "R10": [
+        1400,
+        920,
+        0
+      ],
+      "R11": [
+        1400,
+        850,
+        0
+      ],
+      "U3": [
+        1900,
+        360,
+        0
+      ],
+      "C8": [
+        1600,
+        220,
+        0
+      ],
+      "R8": [
+        2160,
+        480,
+        0
+      ],
+      "R9": [
+        2160,
+        420,
+        0
+      ],
+      "H1": [
+        2300,
+        580,
+        0
+      ],
+      "H2": [
+        2300,
+        300,
+        0
       ]
     },
     "tracks": [
       {
         "net": "+5V",
         "layer": 1,
-        "width": 20,
+        "width": 6,
         "points": [
           [
-            200,
-            260.002
+            308.295,
+            896.85
           ],
           [
-            200,
-            420
-          ],
-          [
-            620.34,
-            420
-          ],
-          [
-            620.34,
-            260.002
+            376,
+            896.85
           ]
         ]
       },
       {
-        "net": "LED_A",
+        "net": "+5V",
         "layer": 1,
-        "width": 20,
+        "width": 6,
         "points": [
           [
-            679.66,
-            260.002
+            376,
+            896.85
           ],
           [
-            920.468,
-            260.002
+            376,
+            1120
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            308.295,
+            703.15
+          ],
+          [
+            360,
+            703.15
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            360,
+            703.15
+          ],
+          [
+            360,
+            380
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC1",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            308.295,
+            849.21
+          ],
+          [
+            416,
+            849.21
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC1",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            416,
+            849.21
+          ],
+          [
+            416,
+            1160
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC2",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            308.295,
+            731.1
+          ],
+          [
+            400,
+            731.1
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC2",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            400,
+            731.1
+          ],
+          [
+            400,
+            420
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            308.295,
+            829.53
+          ],
+          [
+            456,
+            829.53
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            456,
+            829.53
+          ],
+          [
+            456,
+            1200
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            308.295,
+            809.84
+          ],
+          [
+            496,
+            809.84
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            496,
+            809.84
+          ],
+          [
+            496,
+            1240
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            308.295,
+            790.16
+          ],
+          [
+            480,
+            790.16
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            480,
+            790.16
+          ],
+          [
+            480,
+            500
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            308.295,
+            770.47
+          ],
+          [
+            440,
+            770.47
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            440,
+            770.47
+          ],
+          [
+            440,
+            460
           ]
         ]
       },
       {
         "net": "GND",
         "layer": 1,
-        "width": 20,
+        "width": 8,
         "points": [
           [
-            979.528,
-            260.002
+            107.704,
+            999.61
           ],
           [
-            979.528,
-            100
+            272.274,
+            999.61
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 8,
+        "points": [
+          [
+            272.274,
+            999.61
           ],
           [
-            300,
-            100
+            308.295,
+            926.97
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 8,
+        "points": [
+          [
+            272.274,
+            999.61
           ],
           [
-            300,
-            260.002
+            272.274,
+            1055
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 8,
+        "points": [
+          [
+            107.704,
+            600.39
+          ],
+          [
+            272.274,
+            600.39
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 8,
+        "points": [
+          [
+            272.274,
+            600.39
+          ],
+          [
+            308.295,
+            673.03
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 8,
+        "points": [
+          [
+            272.274,
+            600.39
+          ],
+          [
+            272.274,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC1",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            590.34,
+            900
+          ],
+          [
+            540,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC2",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            590.34,
+            680
+          ],
+          [
+            540,
+            680
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            649.66,
+            900
+          ],
+          [
+            720,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            649.66,
+            680
+          ],
+          [
+            720,
+            680
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            640.63,
+            1340
+          ],
+          [
+            640.63,
+            1400
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            719.37,
+            1340
+          ],
+          [
+            719.37,
+            1400
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            812.44,
+            1340
+          ],
+          [
+            812.44,
+            1400
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            867.56,
+            1340
+          ],
+          [
+            867.56,
+            1400
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            916.927,
+            989.45
+          ],
+          [
+            1040,
+            989.45
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            916.927,
+            1170.55
+          ],
+          [
+            916.927,
+            1260
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            683.072,
+            1080
+          ],
+          [
+            600,
+            1080
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            916.927,
+            1080
+          ],
+          [
+            1005,
+            1080
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1005,
+            1080
+          ],
+          [
+            1005,
+            1160
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1005,
+            1160
+          ],
+          [
+            1050.63,
+            1160
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1062.44,
+            1060
+          ],
+          [
+            1005,
+            1060
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1005,
+            1060
+          ],
+          [
+            1005,
+            1080
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1050.63,
+            1160
+          ],
+          [
+            1050.63,
+            1280
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1129.37,
+            1160
+          ],
+          [
+            1210,
+            1160
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1117.56,
+            1060
+          ],
+          [
+            1117.56,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1030.34,
+            900
+          ],
+          [
+            970,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "PWR_LED",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1089.66,
+            900
+          ],
+          [
+            1188.65,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1271.35,
+            900
+          ],
+          [
+            1271.35,
+            820
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1370.34,
+            920
+          ],
+          [
+            1370.34,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1429.66,
+            920
+          ],
+          [
+            1490,
+            920
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1370.34,
+            850
+          ],
+          [
+            1370.34,
+            790
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1429.66,
+            850
+          ],
+          [
+            1470,
+            850
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1542.44,
+            1360
+          ],
+          [
+            1470,
+            1360
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1597.56,
+            1360
+          ],
+          [
+            1650,
+            1360
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1540.34,
+            1020
+          ],
+          [
+            1480,
+            1020
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1599.66,
+            1020
+          ],
+          [
+            1575,
+            1020
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1542.44,
+            900
+          ],
+          [
+            1542.44,
+            960
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1597.56,
+            900
+          ],
+          [
+            1597.56,
+            820
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1597.56,
+            820
+          ],
+          [
+            1555,
+            820
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1540.34,
+            650
+          ],
+          [
+            1460,
+            650
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1460,
+            650
+          ],
+          [
+            1460,
+            640
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1599.66,
+            650
+          ],
+          [
+            1660,
+            650
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1540.34,
+            480
+          ],
+          [
+            1500,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1500,
+            480
+          ],
+          [
+            1500,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1599.66,
+            480
+          ],
+          [
+            1650,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1542.44,
+            380
+          ],
+          [
+            1542.44,
+            440
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1542.44,
+            440
+          ],
+          [
+            1650,
+            440
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1650,
+            440
+          ],
+          [
+            1650,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1597.56,
+            380
+          ],
+          [
+            1660,
+            380
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            1281.89,
+            1106.181
+          ],
+          [
+            1518.11,
+            1106.181
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1281.89,
+            1106.181
+          ],
+          [
+            1281.89,
+            1030
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1281.89,
+            1253.819
+          ],
+          [
+            1518.11,
+            1253.819
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1518.11,
+            1253.819
+          ],
+          [
+            1575,
+            1253.819
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1575,
+            1253.819
+          ],
+          [
+            1590,
+            1253.819
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1542.44,
+            960
+          ],
+          [
+            1575,
+            960
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1575,
+            960
+          ],
+          [
+            1575,
+            1020
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1575,
+            1020
+          ],
+          [
+            1575,
+            1157.17
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1575,
+            1157.17
+          ],
+          [
+            1575,
+            1253.819
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1575,
+            1253.819
+          ],
+          [
+            1590,
+            1253.819
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1575,
+            1157.17
+          ],
+          [
+            1650,
+            1157.17
+          ]
+        ]
+      },
+      {
+        "net": "EN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1650,
+            1157.17
+          ],
+          [
+            1735.51,
+            1157.17
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            1181.89,
+            576.181
+          ],
+          [
+            1418.11,
+            576.181
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1181.89,
+            576.181
+          ],
+          [
+            1181.89,
+            515
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1181.89,
+            723.819
+          ],
+          [
+            1418.11,
+            723.819
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1418.11,
+            723.819
+          ],
+          [
+            1460,
+            723.819
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1460,
+            723.819
+          ],
+          [
+            1460,
+            715
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1735.51,
+            802.84
+          ],
+          [
+            1650,
+            802.84
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            1181.89,
+            306.181
+          ],
+          [
+            1418.11,
+            306.181
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1181.89,
+            306.181
+          ],
+          [
+            1181.89,
+            240
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1181.89,
+            453.819
+          ],
+          [
+            1418.11,
+            453.819
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1418.11,
+            453.819
+          ],
+          [
+            1470,
+            453.819
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1735.51,
+            920.95
+          ],
+          [
+            1650,
+            920.95
+          ]
+        ]
+      },
+      {
+        "net": "STATUS_LED",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1735.51,
+            980
+          ],
+          [
+            1800,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "STATUS_LED",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1800,
+            980
+          ],
+          [
+            1800,
+            675
+          ]
+        ]
+      },
+      {
+        "net": "STATUS_LED",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1800,
+            675
+          ],
+          [
+            1760,
+            675
+          ]
+        ]
+      },
+      {
+        "net": "STATUS_LED",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1730.34,
+            620
+          ],
+          [
+            1730.34,
+            675
+          ]
+        ]
+      },
+      {
+        "net": "STATUS_LED",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1730.34,
+            675
+          ],
+          [
+            1760,
+            675
+          ]
+        ]
+      },
+      {
+        "net": "STATUS_LED_A",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1789.66,
+            620
+          ],
+          [
+            1870.468,
+            620
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1929.528,
+            620
+          ],
+          [
+            2030,
+            620
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1572.44,
+            220
+          ],
+          [
+            1520,
+            220
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1627.56,
+            220
+          ],
+          [
+            1700,
+            220
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1909.84,
+            407.245
+          ],
+          [
+            1909.84,
+            460
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1909.84,
+            460
+          ],
+          [
+            1990,
+            460
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1990,
+            460
+          ],
+          [
+            1990,
+            445
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1929.53,
+            407.245
+          ],
+          [
+            1929.53,
+            435
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1929.53,
+            435
+          ],
+          [
+            1990,
+            435
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1990,
+            435
+          ],
+          [
+            1990,
+            445
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1870.47,
+            407.245
+          ],
+          [
+            1870.47,
+            359.995
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1870.47,
+            359.995
+          ],
+          [
+            1890.15,
+            359.995
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1890.15,
+            359.995
+          ],
+          [
+            1900,
+            359.995
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1900,
+            359.995
+          ],
+          [
+            1990,
+            359.995
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1890.15,
+            407.245
+          ],
+          [
+            1890.15,
+            359.995
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1890.15,
+            312.755
+          ],
+          [
+            1890.15,
+            359.995
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1870.47,
+            312.755
+          ],
+          [
+            1815,
+            312.755
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1815,
+            312.755
+          ],
+          [
+            1815,
+            260
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1815,
+            260
+          ],
+          [
+            2040,
+            260
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            2040,
+            260
+          ],
+          [
+            2040,
+            270
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1929.53,
+            312.755
+          ],
+          [
+            2080,
+            312.755
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            2080,
+            312.755
+          ],
+          [
+            2080,
+            210
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            2080,
+            210
+          ],
+          [
+            1995,
+            210
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 1,
+        "width": 6,
+        "points": [
+          [
+            1995,
+            210
+          ],
+          [
+            1995,
+            220
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            2130.34,
+            480
+          ],
+          [
+            2040,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            2189.66,
+            480
+          ],
+          [
+            2260,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            2130.34,
+            420
+          ],
+          [
+            2040,
+            420
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            2189.66,
+            420
+          ],
+          [
+            2260,
+            420
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1735.51,
+            1216.22
+          ],
+          [
+            1650,
+            1216.22
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1735.51,
+            1098.11
+          ],
+          [
+            1650,
+            1098.11
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1735.51,
+            1039.06
+          ],
+          [
+            1650,
+            1039.06
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            1735.51,
+            743.78
+          ],
+          [
+            1650,
+            743.78
+          ]
+        ]
+      },
+      {
+        "net": "UART_RX",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            2424.49,
+            802.84
+          ],
+          [
+            2500,
+            802.84
+          ]
+        ]
+      },
+      {
+        "net": "UART_TX",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            2424.49,
+            861.89
+          ],
+          [
+            2500,
+            861.89
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            2424.49,
+            920.95
+          ],
+          [
+            2500,
+            920.95
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP",
+        "layer": 1,
+        "width": 10,
+        "points": [
+          [
+            2424.49,
+            980
+          ],
+          [
+            2500,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2074.49,
+            928.82
+          ],
+          [
+            2117.79,
+            928.82
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2117.79,
+            928.82
+          ],
+          [
+            2161.1,
+            928.82
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2074.49,
+            972.13
+          ],
+          [
+            2117.79,
+            972.13
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2117.79,
+            972.13
+          ],
+          [
+            2161.1,
+            972.13
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2074.49,
+            1015.44
+          ],
+          [
+            2117.79,
+            1015.44
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2117.79,
+            1015.44
+          ],
+          [
+            2161.1,
+            1015.44
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2074.49,
+            928.82
+          ],
+          [
+            2074.49,
+            972.13
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2074.49,
+            972.13
+          ],
+          [
+            2074.49,
+            1015.44
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2117.79,
+            928.82
+          ],
+          [
+            2117.79,
+            972.13
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2117.79,
+            972.13
+          ],
+          [
+            2117.79,
+            1015.44
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2161.1,
+            928.82
+          ],
+          [
+            2161.1,
+            972.13
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2161.1,
+            972.13
+          ],
+          [
+            2161.1,
+            1015.44
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2074.49,
+            928.82
+          ],
+          [
+            2074.49,
+            660
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 12,
+        "points": [
+          [
+            2074.49,
+            660
+          ],
+          [
+            2490,
+            660
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC1",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            416,
+            1160
+          ],
+          [
+            416,
+            1090
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC1",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            416,
+            1090
+          ],
+          [
+            540,
+            1090
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC1",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            540,
+            1090
+          ],
+          [
+            540,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC2",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            400,
+            420
+          ],
+          [
+            400,
+            550
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC2",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            400,
+            550
+          ],
+          [
+            540,
+            550
+          ]
+        ]
+      },
+      {
+        "net": "USB_CC2",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            540,
+            550
+          ],
+          [
+            540,
+            680
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            496,
+            1240
+          ],
+          [
+            496,
+            1220
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            496,
+            1220
+          ],
+          [
+            1320,
+            1220
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1320,
+            1220
+          ],
+          [
+            1320,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1320,
+            980
+          ],
+          [
+            1370.34,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            440,
+            460
+          ],
+          [
+            440,
+            300
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            440,
+            300
+          ],
+          [
+            1420,
+            300
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1420,
+            300
+          ],
+          [
+            1420,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1420,
+            980
+          ],
+          [
+            1370.34,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            456,
+            1200
+          ],
+          [
+            456,
+            1120
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            456,
+            1120
+          ],
+          [
+            1220,
+            1120
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1220,
+            1120
+          ],
+          [
+            1220,
+            760
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1220,
+            760
+          ],
+          [
+            1370.34,
+            760
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1370.34,
+            760
+          ],
+          [
+            1370.34,
+            790
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            480,
+            500
+          ],
+          [
+            480,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            480,
+            480
+          ],
+          [
+            1320,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1320,
+            480
+          ],
+          [
+            1320,
+            790
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM_CONN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1320,
+            790
+          ],
+          [
+            1370.34,
+            790
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1490,
+            920
+          ],
+          [
+            1520,
+            920
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1520,
+            920
+          ],
+          [
+            1520,
+            712
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1520,
+            712
+          ],
+          [
+            1700,
+            712
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1700,
+            712
+          ],
+          [
+            1700,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "USB_DP",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1700,
+            980
+          ],
+          [
+            2500,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1470,
+            850
+          ],
+          [
+            1490,
+            850
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1490,
+            850
+          ],
+          [
+            1490,
+            690
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1490,
+            690
+          ],
+          [
+            1730,
+            690
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1730,
+            690
+          ],
+          [
+            1730,
+            920.95
+          ]
+        ]
+      },
+      {
+        "net": "USB_DM",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1730,
+            920.95
+          ],
+          [
+            2500,
+            920.95
+          ]
+        ]
+      },
+      {
+        "net": "UART_RX",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2500,
+            802.84
+          ],
+          [
+            2450,
+            802.84
+          ]
+        ]
+      },
+      {
+        "net": "UART_RX",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2450,
+            802.84
+          ],
+          [
+            2450,
+            580
+          ]
+        ]
+      },
+      {
+        "net": "UART_TX",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2500,
+            861.89
+          ],
+          [
+            2350,
+            861.89
+          ]
+        ]
+      },
+      {
+        "net": "UART_TX",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2350,
+            861.89
+          ],
+          [
+            2350,
+            580
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1650,
+            1098.11
+          ],
+          [
+            2540,
+            1098.11
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2540,
+            1098.11
+          ],
+          [
+            2540,
+            500
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2540,
+            500
+          ],
+          [
+            2450,
+            500
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2450,
+            500
+          ],
+          [
+            2260,
+            500
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2260,
+            500
+          ],
+          [
+            2260,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2450,
+            500
+          ],
+          [
+            2450,
+            300
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2260,
+            480
+          ],
+          [
+            2075,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2075,
+            480
+          ],
+          [
+            2075,
+            270
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SDA",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2075,
+            270
+          ],
+          [
+            2040,
+            270
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1650,
+            1039.06
+          ],
+          [
+            1550,
+            1039.06
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1550,
+            1039.06
+          ],
+          [
+            1550,
+            1300
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1550,
+            1300
+          ],
+          [
+            2565,
+            1300
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2565,
+            1300
+          ],
+          [
+            2565,
+            200
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2565,
+            200
+          ],
+          [
+            2350,
+            200
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2350,
+            200
+          ],
+          [
+            2100,
+            200
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2100,
+            200
+          ],
+          [
+            1995,
+            200
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1995,
+            200
+          ],
+          [
+            1995,
+            220
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2350,
+            200
+          ],
+          [
+            2350,
+            300
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2100,
+            200
+          ],
+          [
+            2100,
+            420
+          ]
+        ]
+      },
+      {
+        "net": "I2C_SCL",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            2100,
+            420
+          ],
+          [
+            2260,
+            420
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1470,
+            453.819
+          ],
+          [
+            1470,
+            430
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1470,
+            430
+          ],
+          [
+            1590,
+            430
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1590,
+            430
+          ],
+          [
+            1590,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 2,
+        "width": 10,
+        "points": [
+          [
+            1590,
+            480
+          ],
+          [
+            1650,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 15,
+        "width": 8,
+        "points": [
+          [
+            1650,
+            920.95
+          ],
+          [
+            1690,
+            920.95
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 15,
+        "width": 8,
+        "points": [
+          [
+            1690,
+            920.95
+          ],
+          [
+            1690,
+            610
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 15,
+        "width": 8,
+        "points": [
+          [
+            1690,
+            610
+          ],
+          [
+            1650,
+            610
+          ]
+        ]
+      },
+      {
+        "net": "USER_BTN",
+        "layer": 15,
+        "width": 8,
+        "points": [
+          [
+            1650,
+            610
+          ],
+          [
+            1650,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            360,
+            380
+          ],
+          [
+            340,
+            380
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            340,
+            380
+          ],
+          [
+            340,
+            1490
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            340,
+            1490
+          ],
+          [
+            376,
+            1490
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            376,
+            1490
+          ],
+          [
+            640.63,
+            1490
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            640.63,
+            1490
+          ],
+          [
+            812.44,
+            1490
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            812.44,
+            1490
+          ],
+          [
+            916.927,
+            1490
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            916.927,
+            1490
+          ],
+          [
+            916.927,
+            1260
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            376,
+            1120
+          ],
+          [
+            376,
+            1490
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            640.63,
+            1400
+          ],
+          [
+            640.63,
+            1490
+          ]
+        ]
+      },
+      {
+        "net": "+5V",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            812.44,
+            1400
+          ],
+          [
+            812.44,
+            1490
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            600,
+            1080
+          ],
+          [
+            600,
+            1200
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            600,
+            1200
+          ],
+          [
+            970,
+            1200
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            970,
+            1200
+          ],
+          [
+            1050.63,
+            1200
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1050.63,
+            1200
+          ],
+          [
+            1420,
+            1200
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1420,
+            1200
+          ],
+          [
+            1620,
+            1200
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1620,
+            1200
+          ],
+          [
+            1620,
+            1216.22
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1620,
+            1216.22
+          ],
+          [
+            1650,
+            1216.22
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            970,
+            900
+          ],
+          [
+            970,
+            1200
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1050.63,
+            1280
+          ],
+          [
+            1050.63,
+            1200
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1400,
+            1100
+          ],
+          [
+            1400,
+            1360
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1480,
+            1020
+          ],
+          [
+            1480,
+            1100
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1480,
+            1100
+          ],
+          [
+            1400,
+            1100
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1470,
+            1360
+          ],
+          [
+            1400,
+            1360
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1420,
+            240
+          ],
+          [
+            1420,
+            320
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1420,
+            320
+          ],
+          [
+            1420,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1420,
+            520
+          ],
+          [
+            1420,
+            640
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1420,
+            640
+          ],
+          [
+            1420,
+            1200
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1500,
+            520
+          ],
+          [
+            1420,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1460,
+            640
+          ],
+          [
+            1420,
+            640
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1520,
+            220
+          ],
+          [
+            1520,
+            240
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1520,
+            240
+          ],
+          [
+            1420,
+            240
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1420,
+            320
+          ],
+          [
+            1700,
+            320
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1700,
+            320
+          ],
+          [
+            1800,
+            320
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1800,
+            320
+          ],
+          [
+            1800,
+            500
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1800,
+            500
+          ],
+          [
+            1990,
+            500
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1990,
+            500
+          ],
+          [
+            1990,
+            445
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            1990,
+            500
+          ],
+          [
+            2040,
+            500
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            2040,
+            500
+          ],
+          [
+            2040,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            2040,
+            480
+          ],
+          [
+            2040,
+            420
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            2040,
+            420
+          ],
+          [
+            2040,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            2040,
+            480
+          ],
+          [
+            2040,
+            500
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            2040,
+            500
+          ],
+          [
+            2040,
+            580
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            2040,
+            580
+          ],
+          [
+            2150,
+            580
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            2150,
+            580
+          ],
+          [
+            2150,
+            300
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            2130.34,
+            480
+          ],
+          [
+            2040,
+            480
+          ]
+        ]
+      },
+      {
+        "net": "3V3",
+        "layer": 15,
+        "width": 16,
+        "points": [
+          [
+            2130.34,
+            420
+          ],
+          [
+            2040,
+            420
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "layer": 15,
+        "width": 10,
+        "points": [
+          [
+            1650,
+            802.84
+          ],
+          [
+            1590,
+            802.84
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "layer": 15,
+        "width": 10,
+        "points": [
+          [
+            1590,
+            802.84
+          ],
+          [
+            1590,
+            760
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "layer": 15,
+        "width": 10,
+        "points": [
+          [
+            1590,
+            760
+          ],
+          [
+            1590,
+            650
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "layer": 15,
+        "width": 10,
+        "points": [
+          [
+            1590,
+            650
+          ],
+          [
+            1660,
+            650
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "layer": 15,
+        "width": 10,
+        "points": [
+          [
+            1460,
+            715
+          ],
+          [
+            1460,
+            760
+          ]
+        ]
+      },
+      {
+        "net": "BOOT",
+        "layer": 15,
+        "width": 10,
+        "points": [
+          [
+            1460,
+            760
+          ],
+          [
+            1590,
+            760
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            210,
+            80
+          ],
+          [
+            720,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            720,
+            80
+          ],
+          [
+            867.56,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            867.56,
+            80
+          ],
+          [
+            1040,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1040,
+            80
+          ],
+          [
+            1181.89,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1181.89,
+            80
+          ],
+          [
+            1271.35,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1271.35,
+            80
+          ],
+          [
+            1610,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1610,
+            80
+          ],
+          [
+            1660,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1660,
+            80
+          ],
+          [
+            1700,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1700,
+            80
+          ],
+          [
+            1800,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1800,
+            80
+          ],
+          [
+            1830,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1830,
+            80
+          ],
+          [
+            2080,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            2080,
+            80
+          ],
+          [
+            2300,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            2300,
+            80
+          ],
+          [
+            2550,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            210,
+            80
+          ],
+          [
+            210,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            210,
+            520
+          ],
+          [
+            210,
+            1055
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            210,
+            1055
+          ],
+          [
+            272.274,
+            1055
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            210,
+            520
+          ],
+          [
+            272.274,
+            520
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            720,
+            80
+          ],
+          [
+            720,
+            680
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            720,
+            680
+          ],
+          [
+            720,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            719.37,
+            1400
+          ],
+          [
+            719.37,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            719.37,
+            900
+          ],
+          [
+            720,
+            900
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            867.56,
+            80
+          ],
+          [
+            867.56,
+            1400
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1040,
+            80
+          ],
+          [
+            1040,
+            989.45
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1117.56,
+            980
+          ],
+          [
+            1117.56,
+            989.45
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1117.56,
+            989.45
+          ],
+          [
+            1040,
+            989.45
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1210,
+            1160
+          ],
+          [
+            1210,
+            1050
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1210,
+            1050
+          ],
+          [
+            1117.56,
+            1050
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1117.56,
+            1050
+          ],
+          [
+            1117.56,
+            989.45
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1117.56,
+            989.45
+          ],
+          [
+            1117.56,
+            980
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1271.35,
+            80
+          ],
+          [
+            1271.35,
+            820
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1271.35,
+            820
+          ],
+          [
+            1271.35,
+            1030
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1281.89,
+            1030
+          ],
+          [
+            1271.35,
+            1030
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1181.89,
+            80
+          ],
+          [
+            1181.89,
+            240
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1181.89,
+            240
+          ],
+          [
+            1181.89,
+            515
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1830,
+            80
+          ],
+          [
+            1830,
+            1360
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1830,
+            1360
+          ],
+          [
+            1650,
+            1360
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1610,
+            80
+          ],
+          [
+            1610,
+            743.78
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1610,
+            743.78
+          ],
+          [
+            1650,
+            743.78
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1555,
+            820
+          ],
+          [
+            1555,
+            743.78
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1555,
+            743.78
+          ],
+          [
+            1610,
+            743.78
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1610,
+            743.78
+          ],
+          [
+            1650,
+            743.78
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1660,
+            80
+          ],
+          [
+            1660,
+            380
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1700,
+            80
+          ],
+          [
+            1700,
+            220
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1990,
+            359.995
+          ],
+          [
+            1800,
+            359.995
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            1800,
+            359.995
+          ],
+          [
+            1800,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            2030,
+            620
+          ],
+          [
+            2030,
+            700
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            2030,
+            700
+          ],
+          [
+            2080,
+            700
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 14,
+        "points": [
+          [
+            2080,
+            700
+          ],
+          [
+            2080,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 10,
+        "points": [
+          [
+            2250,
+            580
+          ],
+          [
+            2300,
+            580
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 10,
+        "points": [
+          [
+            2300,
+            580
+          ],
+          [
+            2300,
+            240
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 10,
+        "points": [
+          [
+            2300,
+            240
+          ],
+          [
+            2300,
+            80
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 10,
+        "points": [
+          [
+            2250,
+            300
+          ],
+          [
+            2250,
+            240
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 10,
+        "points": [
+          [
+            2250,
+            240
+          ],
+          [
+            2300,
+            240
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 10,
+        "points": [
+          [
+            2490,
+            660
+          ],
+          [
+            2550,
+            660
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 16,
+        "width": 10,
+        "points": [
+          [
+            2550,
+            660
+          ],
+          [
+            2550,
+            80
           ]
         ]
       }
     ],
-    "vias": []
+    "vias": [
+      {
+        "net": "+5V",
+        "at": [
+          376,
+          1120
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "+5V",
+        "at": [
+          360,
+          380
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_CC1",
+        "at": [
+          416,
+          1160
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_CC2",
+        "at": [
+          400,
+          420
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_DM_CONN",
+        "at": [
+          456,
+          1200
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_DM_CONN",
+        "at": [
+          480,
+          500
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_DP_CONN",
+        "at": [
+          496,
+          1240
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_DP_CONN",
+        "at": [
+          440,
+          460
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          272.274,
+          1055
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          272.274,
+          520
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_CC1",
+        "at": [
+          540,
+          900
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_CC2",
+        "at": [
+          540,
+          680
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          720,
+          900
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          720,
+          680
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "+5V",
+        "at": [
+          640.63,
+          1400
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          719.37,
+          1400
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "+5V",
+        "at": [
+          812.44,
+          1400
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          867.56,
+          1400
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1040,
+          989.45
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "+5V",
+        "at": [
+          916.927,
+          1260
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "3V3",
+        "at": [
+          600,
+          1080
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "3V3",
+        "at": [
+          1050.63,
+          1280
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1210,
+          1160
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1117.56,
+          980
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "3V3",
+        "at": [
+          970,
+          900
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1271.35,
+          820
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "3V3",
+        "at": [
+          1650,
+          1216.22
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "EN",
+        "at": [
+          1650,
+          1157.17
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "I2C_SDA",
+        "at": [
+          1650,
+          1098.11
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "I2C_SCL",
+        "at": [
+          1650,
+          1039.06
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USER_BTN",
+        "at": [
+          1650,
+          920.95
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "BOOT",
+        "at": [
+          1650,
+          802.84
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1650,
+          743.78
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "UART_RX",
+        "at": [
+          2500,
+          802.84
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "UART_TX",
+        "at": [
+          2500,
+          861.89
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_DM",
+        "at": [
+          2500,
+          920.95
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_DP",
+        "at": [
+          2500,
+          980
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          2490,
+          660
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "3V3",
+        "at": [
+          1470,
+          1360
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1650,
+          1360
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "3V3",
+        "at": [
+          1480,
+          1020
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "EN",
+        "at": [
+          1542.44,
+          960
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "EN",
+        "at": [
+          1590,
+          1253.819
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1555,
+          820
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "3V3",
+        "at": [
+          1460,
+          640
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "BOOT",
+        "at": [
+          1660,
+          650
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "BOOT",
+        "at": [
+          1460,
+          715
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "3V3",
+        "at": [
+          1500,
+          520
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USER_BTN",
+        "at": [
+          1650,
+          480
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USER_BTN",
+        "at": [
+          1470,
+          453.819
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1660,
+          380
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "STATUS_LED",
+        "at": [
+          1760,
+          675
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          2030,
+          620
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1281.89,
+          1030
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1181.89,
+          515
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1181.89,
+          240
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_DP_CONN",
+        "at": [
+          1370.34,
+          980
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_DP",
+        "at": [
+          1490,
+          920
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_DM_CONN",
+        "at": [
+          1370.34,
+          790
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "USB_DM",
+        "at": [
+          1470,
+          850
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1990,
+          359.995
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "3V3",
+        "at": [
+          1990,
+          445
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "I2C_SDA",
+        "at": [
+          2040,
+          270
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "I2C_SCL",
+        "at": [
+          1995,
+          220
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "3V3",
+        "at": [
+          2040,
+          480
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "I2C_SDA",
+        "at": [
+          2260,
+          480
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "3V3",
+        "at": [
+          2040,
+          420
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "I2C_SCL",
+        "at": [
+          2260,
+          420
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "3V3",
+        "at": [
+          1520,
+          220
+        ],
+        "diameter": 28,
+        "drill": 16
+      },
+      {
+        "net": "GND",
+        "at": [
+          1700,
+          220
+        ],
+        "diameter": 28,
+        "drill": 16
+      }
+    ]
   }
 }

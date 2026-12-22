@@ -6,8 +6,9 @@
 | --- | --- |
 | `design.json` | Design source: parts, nets, rules, schematic and PCB coordinates, copper tracks |
 | `justfile` | Top-level entry point for validation, builds, native checks, screenshots, and opening the project |
-| `hardware/example-led/` | Generated `.eprj3` folder project for the included LED example |
-| `scripts/build-project.js` | Run the vendored build, stage WSL work on Windows, and support clean verification |
+| `hardware/example-env-sensor/` | Generated `.eprj3` folder project for the 30-part environmental sensor sample |
+| `scripts/build-project.js` | Run the vendored build, stage WSL work on Windows, normalize generated file modes, and support clean verification |
+| `scripts/capture-screenshots.js` | Export schematic pages and the PCB, extracting real PNG files from EasyEDA's multi-page schematic ZIP |
 | `scripts/project-info.js` | Read `design.json` and resolve the project name and directory |
 | `scripts/easyeda-cli.js` | Translate WSL paths and pass commands to the Windows EasyEDA Pro executable |
 | `scripts/lib/client-stage.js`, `scripts/client-stage-path.js`, `scripts/stage-client-project.js` | Find a Windows-visible staging location, print it, and copy the project there |

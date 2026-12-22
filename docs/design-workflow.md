@@ -8,13 +8,15 @@ repeatable generation and checks that catch real connectivity errors.
 
 ## Example project
 
-The included project is a routed 5 V LED indicator:
+The included `example-env-sensor` project is a 30-part environmental sensor node:
 
-- 2-pin, 2.54 mm through-hole power input `J1`
-- 330 Ω, 0603 current-limiting resistor `R1`
-- Red 0603 LED `D1`
-- Two-layer board, 1150 × 500 mil (29.21 × 12.70 mm)
-- 20 mil top-layer tracks for `+5V`, `LED_A`, and `GND`
+- Two schematic sheets, `Power_USB` and `MCU_Sensor`
+- USB-C input with 5.1 kΩ CC resistors, an AMS1117-3.3 regulator, and decoupling
+- ESP32-C3-WROOM-02-N4 with native USB, UART and OLED headers, reset/boot/user
+  buttons, and a status LED
+- SHT31-DIS-B2.5kS I2C temperature and humidity sensor with pull-up resistors
+- Four-layer PCB, 2600 × 1600 mil, with 315 routed copper segments and 70 vias
+- 6 mil minimum track width for fine-pitch fanouts and 10 mil copper clearance
 
 The schematic, PCB, official library parts, and netlists open in EasyEDA Pro.
 
@@ -64,9 +66,11 @@ The example uses official system-library devices:
 
 | Part | LCSC |
 | --- | --- |
-| 2-pin, 2.54 mm header | `C124375` |
-| 330 Ω, 0603 resistor | `C23138` |
-| Red 0603 LED | `C2286` |
+| `J1` USB-C receptacle, `TYPE-C-USB-5-s` | `C9900006502` |
+| `U1` AMS1117-3.3 regulator | `C6186` |
+| `U2` ESP32-C3-WROOM-02-N4 module | `C2934560` |
+| `U3` SHT31-DIS-B2.5kS sensor | `C80862` |
+| `H1`, `H2` 4-pin 2.54 mm headers | `C124378` |
 
 During a build, `build.js` uses the EasyEDA Pro CLI to resolve each device, places
 the official symbol, runs the client's `importChanges` operation to create PCB
@@ -121,8 +125,9 @@ Native verification remains necessary for:
 - 3D assembly, silkscreen, and production checks;
 - Gerber, BOM, and pick-and-place review.
 
-The example omits a GND pour to keep a short point-to-point return path and a small
-template. Offline DRC therefore reports one `D006` warning and no errors.
+The sample routes `GND` as a copper tree on layer four and leaves out a ground
+pour. Offline DRC therefore reports one `D006` warning and no errors. Add a ground
+pour only after EasyEDA Pro has generated and verified the fill.
 
 ## Keep generated data and secrets out of Git
 
