@@ -15,17 +15,16 @@ grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exc
 | # | 文件 | 要改什么 |
 | --- | --- | --- |
 | 1 | `design.json` | 设置 `name`；更新器件、网络、板框、原理图和 PCB 坐标、走线及设计规则 |
-| 2 | `hardware/example-env-sensor/` | `just build` 生成自己的工程目录后，删除示例工程 |
+| 2 | `hardware/example-env-sensor/` | `just build` 生成自己的工程后，删除示例工程及其 `.lock.json` 文件 |
 | 3 | `README.md` / `README.zh.md` | 标题、截图、功能列表、文档链接和许可说明 |
-| 4 | `.github/workflows/client-check.yml` | 调整自托管 runner 的标签、`clean_rebuild` 行为和 `LCEDA_PRO_CLI` |
+| 4 | `.github/workflows/client-check.yml` | 调整自托管 runner 的标签和 `LCEDA_PRO_CLI` |
 | 5 | `scripts/easyeda-cli.js` | 根据宿主平台调整 Windows 可执行文件查找或 WSL 路径转换 |
 | 6 | `LICENSE` | 发布自己的设计或项目前，在根目录补充许可证 |
 | 7 | `vendor/easyeda-eprj3-skill/UPSTREAM.md` | 只有主动更换固定 upstream skill 版本时才更新 |
 
 通常不需要修改的文件包括 `justfile`、`scripts/check-docs.js`、
-`scripts/check-design-sync.js`、`scripts/build-project.js`、
-`scripts/capture-screenshots.js`、`scripts/report-project.js`、
-`scripts/audit-netlist.js`、`.githooks/pre-commit`、
+`scripts/project-lock.js`、`scripts/build-project.js`、`scripts/review.js`、
+`scripts/client-project.js`、`.githooks/pre-commit`、
 `.github/workflows/ci.yml` 和 `.gitattributes`。构建脚本会从 `design.json`
 推导硬件工程目录。
 
@@ -33,26 +32,27 @@ grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exc
 
 ```bash
 just hooks-install
+just geometry
+just plan
+just build
 just check
 just review
-just geometry
-just build
 just client-check
-just ci
+just verify
 ```
 
-`just check` 不需要桌面客户端，负责校验文档和仓库工程。`just build` 通过
-EasyEDA Pro 在临时目录重新生成工程，只有全部构建检查通过后才替换
-`hardware/<design.name>`。`just check` 还会校验 `design.json` 与生成工程之间的
-几何一致性。`just review` 会把官方工程报告和网表审计包写入 `build/`。
-`just client-check` 执行原生客户端检查，`just ci` 先做干净重建，再运行一次
-`just check`。所有命令及环境要求见[检查](checks.zh.md)。
+`just check` 不需要桌面客户端，负责校验文档、源锁定文件和离线门禁。`just build`
+在临时目录运行官方构建和 `padcheck`，只有全部检查通过后才替换
+`hardware/<design.name>` 及其锁定文件。`just review` 会把官方工程报告和网表
+审计包写入 `build/`。`just client-check` 执行原生客户端检查，`just verify`
+运行全部离线检查，并在临时目录执行一次干净客户端构建。所有命令及环境要求见
+[检查](checks.zh.md)。
 
 ## 日常开发
 
 - 修改 `design.json` 后，依次运行 `just plan` 和 `just build`。
-- 如果只改了 `design.json` 而没有重建，可以运行 `just sync-check`。器件位置、
-  导线、铜线、过孔、板框或层数仍指向旧工程时，这项检查会失败。
+- 运行 `just sync-check` 可以检查源锁定文件。上次构建后，只要 `design.json`
+  或生成工程发生改动，这项检查就会失败；此时运行 `just build`。
 - 如果在 EasyEDA Pro GUI 中修改设计，把确认后的改动写回 `design.json` 再重建。
   不要让两边各自继续修改。
 - 每次设计改动后运行 `just check`。需要验证原生客户端路径时，运行
@@ -61,7 +61,8 @@ EasyEDA Pro 在临时目录重新生成工程，只有全部构建检查通过�
   `just check` 已经包含这道检查。
 - 生成的 `.eprj3`、`.esch2`、`.epcb2`、`.ecfg` 和 `.evar` 保持按行记录并使用
   LF 换行。需要更新时重新构建，不要重新排版。
-- 交付设计前运行 `just verify` 或 `just ci`。`just ci` 是覆盖最完整的本地检查。
+- 交付设计前运行 `just verify`。它会执行全部离线检查，并完成一次不发布结果的
+  干净客户端构建。
 - 如果希望每次提交前自动运行 `just check`，每个克隆运行一次
   `just hooks-install`。
 

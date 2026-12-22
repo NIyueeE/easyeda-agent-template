@@ -51,20 +51,19 @@ The repeatable workflow starts with a declarative design file:
    library.
 3. Run `just plan` to check declarations, geometry, and connectivity before any file
    is written.
-4. Run `just build` to create `hardware/<design.name>`.
+4. Run `just build` to create `hardware/<design.name>` and its source lock.
 5. Run `just check` for the offline gates. With EasyEDA Pro running, run
-   `just client-check`; for a clean rebuild followed by the offline gates, run
-   `just ci`.
+   `just client-check`; run `just verify` for all offline checks plus a clean
+   rebuild.
 
 Do not edit the generated project in the GUI while also changing `design.json`.
 Choose which side is the source. If a GUI edit needs to persist, move that change
 back into `design.json` and rebuild.
 
-`just sync-check` compares the design file with the generated project for part
-placement, schematic wires, board outline, copper layer count, PCB placement,
-tracks, and vias. It runs inside `just check`, so an older committed project fails
-even when that project would pass its own ERC and DRC. Rebuild after a layout,
-copper, or naming change.
+`just sync-check` verifies a SHA-256 lock over `design.json` and every generated
+project file. It runs inside `just check`, so any source or generated-file edit
+without a rebuild fails even when the old project would pass its own ERC and DRC.
+The lock is stored at `hardware/<design.name>.lock.json`.
 
 Optional `meta` fields such as `function`, `input`, `mcu`, `layers`, `package`, and
 `interfaces` feed the official project report. Keep `meta.layers` equal to
@@ -115,10 +114,10 @@ adds a small path bridge:
 - WSL paths use `wslpath -w` to produce a Windows-visible path.
 - Client build and check work runs in a Windows local temporary directory.
   Electron handles local drives more reliably than UNC paths in headless sessions.
-- A build writes into temporary storage, runs the build gates, project report, and
-  netlist audit, then replaces `hardware/<design.name>` only after every step
-  passes. Published files are normalized to mode `0644` so WSL copies do not add
-  executable-bit churn to Git.
+- A build writes into temporary storage, runs the official build gates and
+  `padcheck`, writes the source lock, then replaces `hardware/<design.name>` and
+  its lock only after every step passes. Published files are normalized to mode
+  `0644` so WSL copies do not add executable-bit churn to Git.
 - Project host scripts still run through Bun.
 
 ## Know what offline checks cover
@@ -126,7 +125,7 @@ adds a small path bridge:
 Offline gates support CI and fast iteration. They check:
 
 - format, structure, and references;
-- source-to-project placement, wire, board, layer, track, and via parity;
+- the SHA-256 source lock for `design.json` and the generated project;
 - declared design intent and polarity;
 - schematic ERC and layout;
 - the schematic and PCB netlists;

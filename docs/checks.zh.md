@@ -3,7 +3,7 @@
 > [English](checks.md) | 简体中文
 
 离线检查在托管 CI 中运行。原生检查需要运行中的 EasyEDA Pro 桌面客户端。
-不带参数运行 `just` 会执行默认的 `just check`；客户端可用时，`just ci` 是覆盖
+不带参数运行 `just` 会执行默认的 `just check`；客户端可用时，`just verify` 是覆盖
 最完整的本地检查。
 
 ## 环境要求
@@ -25,7 +25,7 @@ EasyEDA Pro。
 | --- | --- |
 | `just docs-check` | 中英文页面对齐、标题和代码块结构、链接目标、README 文档索引和 `just` recipe 引用 |
 | `just validate` | 格式、记录结构、JSON 载荷、文档头、必填字段、跨记录引用和分组 |
-| `just sync-check` | 将工程名、原理图页名、器件位置、原理图导线、板框、铜层、PCB 器件位置、铜线和过孔与生成工程比对 |
+| `just sync-check` | 校验覆盖 `design.json` 和生成工程全部文件的 SHA-256 锁定文件 |
 | `just intent` | 极性、电阻值以及 `design.json` 声明的规则 |
 | `just erc` | 结合 `design.json` 执行逐脚电气规则检查 |
 | `just lint` | 原理图布局、走线几何和可读性（最低分 90） |
@@ -43,16 +43,14 @@ EasyEDA Pro。
 
 ## 评审产物
 
-这些命令读取生成工程，不会启动 EasyEDA Pro：
+`just review` 读取生成工程，不会启动 EasyEDA Pro：
 
 | 命令 | 输出 |
 | --- | --- |
-| `just report` | 由官方工程报告生成 `build/project-report.md` |
-| `just audit` | 生成 `build/netlist-audit.json`，其中包含独立的声明与构建网表对照；`mechanical.ok` 为 false 时 recipe 会失败 |
-| `just review` | 依次运行以上两个命令，把两个文件写入 `build/` |
+| `just review` | 写入 `build/project-report.md` 和 `build/netlist-audit.json`；审计中的 `mechanical.ok` 为 false 时失败 |
 
-如果存在 `build/build-report.json` 或 `build/verify-report.json`，`just report`
-会使用其中较新的一个文件填写报告里的门禁结果。
+如果最近一次 `just build` 或 `just verify` 留下了 `build/build-report.json`，
+`just review` 会用它填写报告里的门禁结果。
 
 ## 原生 EasyEDA Pro 检查
 
@@ -62,26 +60,20 @@ EasyEDA Pro。
 | --- | --- |
 | `just geometry` | 从官方库输出符号引脚、封装焊盘、旋转、尺寸和绝对坐标 |
 | `just plan` | 校验声明的设计并输出构建计划，不写入文件 |
-| `just build` | 在临时目录重建，全部构建检查通过后才发布 `hardware/<design.name>` |
-| `just verify` | 在临时目录执行干净客户端构建，再运行设计门禁、`padcheck`、工程报告和网表审计 |
-| `just ci` | 先运行 `just verify`，再对仓库工程运行 `just check` |
+| `just build` | 在临时目录重建，运行官方构建门禁和 `padcheck`，再发布 `hardware/<design.name>` 及其锁定文件 |
+| `just verify` | 先运行 `just check`，再在临时目录从 `design.json` 执行干净构建并验证，不发布结果 |
 | `just client-doctor` | 检查 EasyEDA Pro 版本和 bridge 连接 |
 | `just client-check` | 运行 `just client-doctor`、原生原理图 DRC、网表导出和原生 PCB DRC |
-| `just client-screenshots` | 将每张原理图页和 PCB 作为 PNG 导出到 `build/screenshots` |
 | `just open` | 在可见的 EasyEDA Pro GUI 中打开生成的 `.eprj3` 工程 |
 
 在 WSL 中，构建会把客户端工作复制到 Windows 可访问的本地磁盘，再把完成后的
 工程复制回仓库。在所有平台上，构建都会先检查临时工程，再替换 `hardware/`
-中的上一版工程。客户端构建会解析官方库器件、放置符号、执行客户端的
+中的上一版工程和源锁定文件。客户端构建会解析官方库器件、放置符号、执行客户端的
 `importChanges` 操作，并用其结果执行后续检查。
 
 `design.json` 提供构建和离线 DRC 使用的规则。EasyEDA Pro 工程保留自己的原生
 安全间距、过孔和走线规则。构建会启用声明的铜层，但不会重写完整的客户端规则
 集，因此签核前仍需要在客户端检查这些规则。
-
-EasyEDA Pro 会把多页原理图导出为 ZIP 压缩包。截图 recipe 会运行
-`scripts/capture-screenshots.js`，从中提取 PNG，并按 `design.sheetNames`
-命名每张原理图页。
 
 ## 检查如何配合
 
@@ -104,12 +96,13 @@ edit design.json
 和 `just`，运行 `just check` 和 `just review`，上传评审文件，并确认工作树保持
 干净。这个 job 不访问 EasyEDA Pro。
 [`client-check.yml`](../.github/workflows/client-check.yml) 只能手动触发，目标
-runner 带有 `easyeda-pro` 标签，还可以导出截图并上传客户端报告、审计包和
-截图。runner 配置见
+runner 带有 `easyeda-pro` 标签。每次运行都会执行原生客户端检查、干净重建、
+全部离线检查和评审产物生成，然后上传工程报告和审计包。runner 配置见
 [GitHub Actions](github-actions.zh.md)。
 
 ## 检查失败时
 
-修改设计源并重新构建。不要通过编辑生成的 `.eprj3` 记录来消除检查结果。规则与
-电路板冲突时，更新声明的规则或布局，并在设计审查中记录原因。遇到原生 DRC
-问题时，在 EasyEDA Pro 中检查对应项目，重建后再次运行 `just client-check`。
+修改设计源并重新构建。同步检查失败说明 `design.json` 或生成工程在上次构建后
+发生了改动，应先运行 `just build`，再判断是否存在布局问题。规则与电路板冲突时，
+更新声明的规则或布局，并在设计审查中记录原因。遇到原生 DRC 问题时，在
+EasyEDA Pro 中检查对应项目，重建后再次运行 `just client-check`。

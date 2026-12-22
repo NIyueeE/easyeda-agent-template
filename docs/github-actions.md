@@ -22,8 +22,8 @@ just check
 
 `just check` includes `just docs-check` and every offline EasyEDA gate. The job
 does not contact EasyEDA Pro, download device libraries, or open a desktop session.
-It checks the committed `.eprj3` project against `design.json` and can serve as a
-required push or pull request check.
+The lock check confirms that the committed `.eprj3` project was generated from the
+current `design.json`. The job can serve as a required push or pull request check.
 
 After `just check`, the workflow runs `just review` and uploads a `design-review`
 artifact containing `build/project-report.md` and `build/netlist-audit.json`. A
@@ -57,12 +57,11 @@ The runner needs a Linux or WSL environment with:
 - an optional repository variable `LCEDA_PRO_CLI` that points to the real client
   executable.
 
-The job runs `just client-doctor`, then `just client-check`. Setting the
-`clean_rebuild` input also runs `just verify`. Every run writes and uploads a
-`client-review` artifact with the project report and netlist audit. Setting
-`capture_screenshots` runs `just client-screenshots` and uploads a
-`client-screenshots` artifact. The final step checks that the workflow left the
-working tree clean.
+The job runs `just client-check`, `just verify`, and `just review`. Each run executes
+native client checks, a clean rebuild in temporary storage, all offline checks, and
+review generation. It uploads a `client-review` artifact with the project report
+and netlist audit. The final step checks that the workflow left the working tree
+clean.
 
 The custom `easyeda-pro` label is declared in
 [`actionlint.yaml`](../.github/actionlint.yaml). Both workflows pass actionlint
@@ -74,10 +73,3 @@ Installing EasyEDA Pro on a hosted Windows runner would still require an install
 account or license access, system libraries, a GUI session, and an Electron bridge.
 That setup is unstable for a public template and can require private credentials.
 Keeping native checks on an optional self-hosted runner gives a clearer boundary.
-
-## Possible extensions
-
-- Export Gerber, BOM, pick-and-place, and STEP files from the self-hosted workflow.
-- Archive manufacturing outputs from a tagged release.
-- Upload the `just verify` report as a workflow artifact.
-- Add more specific runner labels, such as `easyeda-pro-4-1-128`.

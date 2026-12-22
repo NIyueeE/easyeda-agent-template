@@ -48,17 +48,17 @@ Prettier 和普通 JSON 格式化器会破坏这种布局。请保持一行一�
 1. 在 `design.json` 中写入器件、网络、板框、原理图坐标、PCB 坐标和铜线。
 2. 运行 `just geometry`，从官方库读取真实的符号引脚和封装焊盘。
 3. 运行 `just plan`，在写入任何文件前检查声明、几何和连通关系。
-4. 运行 `just build`，生成 `hardware/<design.name>`。
+4. 运行 `just build`，生成 `hardware/<design.name>` 及其源锁定文件。
 5. 无客户端时运行 `just check` 执行离线门禁。EasyEDA Pro 运行时再运行
-   `just client-check`；需要干净重建并继续执行离线门禁时，运行 `just ci`。
+   `just client-check`；需要全部离线检查和一次干净重建时，运行 `just verify`。
 
 不要在修改 `design.json` 的同时，在 GUI 中编辑生成工程。先确定哪一边是源。
 如果 GUI 中的修改需要保留，就把它迁移回 `design.json` 后重新构建。
 
-`just sync-check` 会比较设计文件与生成工程的器件位置、原理图导线、板框、铜层
-数量、PCB 器件位置、铜线和过孔。它包含在 `just check` 中，因此已提交工程即使
-能通过自身的 ERC 和 DRC，只要落后于 `design.json` 就会失败。修改布局、铜线或
-名称后需要重新构建。
+`just sync-check` 会校验覆盖 `design.json` 和生成工程全部文件的 SHA-256 锁定
+文件。它包含在 `just check` 中，因此只要源码或生成文件发生改动而没有重建，
+即使旧工程仍能通过自身的 ERC 和 DRC，这项检查也会失败。锁定文件保存在
+`hardware/<design.name>.lock.json`。
 
 可选的 `meta` 字段，例如 `function`、`input`、`mcu`、`layers`、`package` 和
 `interfaces`，会用于生成官方工程报告。请保持 `meta.layers` 与 `board.layers`
@@ -104,9 +104,9 @@ CLI 会把路径传给 Windows 进程，因此项目增加了小型路径桥：
 - WSL 路径通过 `wslpath -w` 转成 Windows 可访问的路径。
 - 客户端构建和检查工作在 Windows 本地临时目录中运行。在无头会话中，Electron
   对本地磁盘的支持比 UNC 路径稳定。
-- 构建会先写入临时目录，执行构建门禁、工程报告和网表审计，全部通过后才替换
-  `hardware/<design.name>`。发布后的文件权限统一为 `0644`，避免 WSL 复制结果
-  在 Git 中产生可执行位变化。
+- 构建会先写入临时目录，执行官方构建门禁和 `padcheck`，写入源锁定文件，全部
+  通过后一起替换 `hardware/<design.name>` 及其锁定文件。发布后的文件权限统一为
+  `0644`，避免 WSL 复制结果在 Git 中产生可执行位变化。
 - 项目宿主脚本仍通过 Bun 运行。
 
 ## 了解离线检查的覆盖范围
@@ -114,7 +114,7 @@ CLI 会把路径传给 Windows 进程，因此项目增加了小型路径桥：
 离线门禁适合 CI 和快速迭代，检查内容包括：
 
 - 格式、结构和引用；
-- 设计源与生成工程之间的器件位置、导线、板框、铜层、铜线和过孔一致性；
+- `design.json` 与生成工程之间的 SHA-256 源锁定文件；
 - 已声明的设计意图和极性；
 - 原理图 ERC 和版面；
 - 原理图与 PCB 网表；

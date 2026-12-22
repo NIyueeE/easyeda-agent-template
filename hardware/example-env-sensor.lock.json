@@ -1,0 +1,8 @@
+{
+  "schema": "easyeda-agent-project-lock/1",
+  "design": "sha256:83f3977c1f402a47c975218034c73ea87f95f44e17d6bdf0d602cfba54390bdd",
+  "project": {
+    "digest": "sha256:f0186d091bfc7ace004fdecb7ec64419d52d1386cb3e475a89307cd116e56417",
+    "files": 6
+  }
+}

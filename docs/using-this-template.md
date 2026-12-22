@@ -16,17 +16,16 @@ grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exc
 | # | File | What to change |
 | --- | --- | --- |
 | 1 | `design.json` | Set `name`; update parts, nets, board outline, schematic and PCB coordinates, tracks, and design rules |
-| 2 | `hardware/example-env-sensor/` | Remove it after `just build` creates your own project directory |
+| 2 | `hardware/example-env-sensor/` | Remove the sample project and its `.lock.json` file after `just build` creates your own project |
 | 3 | `README.md` / `README.zh.md` | Title, screenshots, feature list, documentation links, and license text |
-| 4 | `.github/workflows/client-check.yml` | Adjust runner labels, the `clean_rebuild` behavior, and `LCEDA_PRO_CLI` for your self-hosted runner |
+| 4 | `.github/workflows/client-check.yml` | Adjust runner labels and `LCEDA_PRO_CLI` for your self-hosted runner |
 | 5 | `scripts/easyeda-cli.js` | Adjust Windows executable lookup or WSL path conversion for your host platform |
 | 6 | `LICENSE` | Add a root license before publishing your own design or project |
 | 7 | `vendor/easyeda-eprj3-skill/UPSTREAM.md` | Update only when you deliberately change the pinned upstream skill revision |
 
 Files that normally need no edit: `justfile`, `scripts/check-docs.js`,
-`scripts/check-design-sync.js`, `scripts/build-project.js`,
-`scripts/capture-screenshots.js`, `scripts/report-project.js`,
-`scripts/audit-netlist.js`, `.githooks/pre-commit`, `.github/workflows/ci.yml`,
+`scripts/project-lock.js`, `scripts/build-project.js`, `scripts/review.js`,
+`scripts/client-project.js`, `.githooks/pre-commit`, `.github/workflows/ci.yml`,
 and `.gitattributes`. The build scripts derive the hardware directory from
 `design.json`.
 
@@ -34,29 +33,28 @@ and `.gitattributes`. The build scripts derive the hardware directory from
 
 ```bash
 just hooks-install
+just geometry
+just plan
+just build
 just check
 just review
-just geometry
-just build
 just client-check
-just ci
+just verify
 ```
 
-`just check` validates the documentation and the repository project without the
-desktop client, including geometry parity between `design.json` and the generated
-project. `just build` regenerates the project in temporary storage and replaces
-`hardware/<design.name>` only after every build check passes. `just review` writes
-an official project report and netlist audit package under `build/`.
-`just client-check` runs the native client checks, and `just ci` performs a clean
-rebuild before running `just check` again. See [Checks](checks.md) for every
-command and its requirements.
+`just check` validates the documentation, the source lock, and the offline gates
+without the desktop client. `just build` runs the official build and `padcheck`
+in temporary storage, then replaces `hardware/<design.name>` and its lock only
+after every check passes. `just review` writes an official project report and
+netlist audit package under `build/`. `just client-check` runs the native client
+checks, and `just verify` runs every offline check plus a clean client build in
+temporary storage. See [Checks](checks.md) for every command and its requirements.
 
 ## Daily development
 
 - Edit `design.json`, then run `just plan` and `just build`.
-- Run `just sync-check` if you change `design.json` without rebuilding. It fails
-  when the committed project still reflects an older placement, wire, track, via,
-  outline, or layer choice.
+- Run `just sync-check` to check the source lock. Any edit to `design.json` or the
+  generated project after the last build makes it fail; run `just build`.
 - If you make a change in the EasyEDA Pro GUI, copy the accepted change back into
   `design.json` and rebuild. Do not keep both sides changing independently.
 - Run `just check` after every design change. Run `just client-check` when you
@@ -65,8 +63,8 @@ command and its requirements.
   `just docs-check`, which is also part of `just check`.
 - Keep generated `.eprj3`, `.esch2`, `.epcb2`, `.ecfg`, and `.evar` files
   line-oriented and LF-only. Rebuild them instead of reformatting them.
-- Use `just verify` or `just ci` before handing off a design. `just ci` is the
-  widest local check.
+- Use `just verify` before handing off a design. It runs every offline check and a
+  clean client build without publishing.
 - Run `just hooks-install` once per clone if you want `just check` to run before
   every commit.
 

@@ -22,7 +22,8 @@ just check
 
 `just check` 包含 `just docs-check` 和全部离线 EasyEDA 门禁。这个 job 不访问
 EasyEDA Pro，不下载器件库，也不打开桌面会话。它检查已提交的 `.eprj3` 工程与
-`design.json` 是否一致，可以作为推送或拉取请求的必需检查。
+`design.json` 之间的锁定文件，确认工程由当前设计源生成。这个 job 可以作为推送
+或拉取请求的必需检查。
 
 `just check` 之后，工作流会运行 `just review`，并上传 `design-review` artifact，
 其中包含 `build/project-report.md` 和 `build/netlist-audit.json`。最后一步会在
@@ -54,11 +55,10 @@ runner 需要 Linux 或 WSL 环境，并具备：
 - 对 `/mnt/c`、Windows Interop 和项目工作区的访问权限；
 - 可选仓库变量 `LCEDA_PRO_CLI`，用于指向真实客户端可执行文件。
 
-job 会先运行 `just client-doctor`，再运行 `just client-check`。启用
-`clean_rebuild` 输入后，还会运行 `just verify`。每次运行都会写入并上传
-`client-review` artifact，其中包含工程报告和网表审计。启用
-`capture_screenshots` 后会运行 `just client-screenshots`，并上传
-`client-screenshots` artifact。最后一步会确认工作流没有改动工作树。
+job 会运行 `just client-check`、`just verify` 和 `just review`。每次运行都会
+执行原生客户端检查、临时目录中的干净重建、全部离线检查和评审产物生成，然后
+上传包含工程报告和网表审计的 `client-review` artifact。最后一步会确认工作流
+没有改动工作树。
 
 自定义标签 `easyeda-pro` 已在 [`actionlint.yaml`](../.github/actionlint.yaml)
 中声明。使用该显式配置时，两个工作流都通过了 actionlint 1.7.12。
@@ -68,10 +68,3 @@ job 会先运行 `just client-doctor`，再运行 `just client-check`。启用
 在托管 Windows runner 上安装 EasyEDA Pro 仍然需要安装包、账号或许可访问、
 系统库、GUI 会话和 Electron bridge。这样的环境对公开模板来说不够稳定，也可能
 需要私有凭据。把原生检查放在可选的自托管 runner 上，边界更清楚。
-
-## 可扩展方向
-
-- 在自托管工作流中导出 Gerber、BOM、坐标文件和 STEP 文件。
-- 在版本标签触发时归档制造交付物。
-- 将 `just verify` 的报告上传为 workflow artifact。
-- 增加更细的 runner 标签，例如 `easyeda-pro-4-1-128`。
