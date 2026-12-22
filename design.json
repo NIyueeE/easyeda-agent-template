@@ -1,0 +1,279 @@
+{
+  "name": "example-led",
+  "pcbName": "LED_Indicator",
+  "description": "Example EasyEDA agent project: a 5 V LED indicator with a 2-pin input, 330 ohm resistor, and red 0603 LED.",
+  "sheet": {
+    "schematic": "LED_Indicator",
+    "name": "Power_Indicator"
+  },
+  "board": {
+    "width": 1150,
+    "height": 500,
+    "layers": 2
+  },
+  "powers": {
+    "+5V": "up",
+    "GND": "down"
+  },
+  "blocks": [
+    {
+      "title": "5V LED INDICATOR",
+      "parts": [
+        "J1",
+        "R1",
+        "D1"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "J1",
+      "ic": "B-2100S02P-A110",
+      "lcsc": "C124375",
+      "value": "5V IN",
+      "pins": {
+        "1": "+5V",
+        "2": "GND"
+      }
+    },
+    {
+      "id": "R1",
+      "ic": "0603WAF3300T5E",
+      "lcsc": "C23138",
+      "value": "330R",
+      "pins": {
+        "1": "+5V",
+        "2": "LED_A"
+      }
+    },
+    {
+      "id": "D1",
+      "ic": "KT-0603R",
+      "lcsc": "C2286",
+      "value": "RED",
+      "polarity": {
+        "1": "+",
+        "2": "-"
+      },
+      "pins": {
+        "1": "LED_A",
+        "2": "GND"
+      }
+    }
+  ],
+  "expect": {
+    "valueRange": [
+      {
+        "ref": "R1",
+        "min": "100R",
+        "max": "1k"
+      }
+    ]
+  },
+  "sch": {
+    "place": {
+      "J1": [
+        300,
+        300,
+        0
+      ],
+      "R1": [
+        600,
+        300,
+        0
+      ],
+      "D1": [
+        900,
+        300,
+        180
+      ]
+    },
+    "frames": {
+      "1": [
+        200,
+        180,
+        1020,
+        400
+      ]
+    },
+    "wires": [
+      {
+        "net": "+5V",
+        "points": [
+          [
+            280,
+            305
+          ],
+          [
+            280,
+            340
+          ],
+          [
+            580,
+            340
+          ],
+          [
+            580,
+            300
+          ]
+        ]
+      },
+      {
+        "net": "LED_A",
+        "points": [
+          [
+            620,
+            300
+          ],
+          [
+            880,
+            300
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "points": [
+          [
+            280,
+            295
+          ],
+          [
+            280,
+            260
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "points": [
+          [
+            920,
+            300
+          ],
+          [
+            920,
+            260
+          ]
+        ]
+      }
+    ],
+    "flags": [
+      {
+        "net": "+5V",
+        "at": [
+          280,
+          340
+        ],
+        "kind": "up"
+      },
+      {
+        "net": "GND",
+        "at": [
+          280,
+          260
+        ],
+        "kind": "down"
+      },
+      {
+        "net": "GND",
+        "at": [
+          920,
+          260
+        ],
+        "kind": "down"
+      }
+    ]
+  },
+  "pcb": {
+    "rules": {
+      "clearance": 10,
+      "trackWidth": 8,
+      "edgeClearance": 12,
+      "minDrill": 12,
+      "minRing": 4,
+      "minAngle": 45
+    },
+    "place": {
+      "J1": [
+        250,
+        260.002,
+        0
+      ],
+      "R1": [
+        650,
+        260.002,
+        0
+      ],
+      "D1": [
+        950,
+        260.002,
+        180
+      ]
+    },
+    "tracks": [
+      {
+        "net": "+5V",
+        "layer": 1,
+        "width": 20,
+        "points": [
+          [
+            200,
+            260.002
+          ],
+          [
+            200,
+            420
+          ],
+          [
+            620.34,
+            420
+          ],
+          [
+            620.34,
+            260.002
+          ]
+        ]
+      },
+      {
+        "net": "LED_A",
+        "layer": 1,
+        "width": 20,
+        "points": [
+          [
+            679.66,
+            260.002
+          ],
+          [
+            920.468,
+            260.002
+          ]
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": 1,
+        "width": 20,
+        "points": [
+          [
+            979.528,
+            260.002
+          ],
+          [
+            979.528,
+            100
+          ],
+          [
+            300,
+            100
+          ],
+          [
+            300,
+            260.002
+          ]
+        ]
+      }
+    ],
+    "vias": []
+  }
+}

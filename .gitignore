@@ -1,0 +1,13 @@
+# Generated verification output
+/build/
+
+# Local tool state
+/.mcp.json
+/.easyeda-pro-client.json
+/vendor/easyeda-eprj3-skill/tmp/
+**/.tmp/
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+*.log

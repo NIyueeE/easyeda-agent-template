@@ -1,0 +1,17 @@
+* text=auto eol=lf
+
+*.eprj3 text eol=lf
+*.esch2 text eol=lf
+*.epcb2 text eol=lf
+*.epan2 text eol=lf
+*.ecfg text eol=lf
+*.evar text eol=lf
+*.json text eol=lf
+*.js text eol=lf
+justfile text eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.step binary
+*.stp binary
