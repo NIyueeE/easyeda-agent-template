@@ -90,6 +90,9 @@ Windows 盘客户端宿主布局。
 | `just client-check` | 运行 `just client-doctor`、原生原理图 DRC、网表导出和原生 PCB DRC |
 | `just open` | 在可见的 EasyEDA Pro GUI 中打开生成的 `.eprj3` 工程 |
 
+`just geometry` 把 JSON 文档写入 stdout，把宿主诊断信息写入 stderr，因此重定向
+后的输出仍是合法 JSON。
+
 客户端命令要求 WSL、位于 `/mnt/<盘符>/` 的仓库、Bun `1.5+` 和 Windows
 EasyEDA Pro 可执行文件。`just client-doctor` 会检查版本，并针对运行中的 Windows
 客户端验证本地 CLI bridge；MCP 会话使用同一个 EasyEDA Pro 实例。构建把工作内容
@@ -134,3 +137,7 @@ runner 带有 `easyeda-pro` 标签，并且 checkout 工作区要配置在 `/mnt
 发生了改动，应先运行 `just build`，再判断是否存在布局问题。规则与电路板冲突时，
 更新声明的规则或布局，并在设计审查中记录原因。遇到原生 DRC 问题时，在
 EasyEDA Pro 中检查对应项目，重建后再次运行 `just client-check`。
+
+如果 `just client-doctor` 报告 `CLI_NOT_CONNECTED`，请在 Windows 中启动
+EasyEDA Pro 或运行 `easyeda-pro activate`，然后重试。MCP HTTP 端点和桌面 CLI
+bridge 分别启动；MCP 请求成功并不表示 bridge 已经连接。

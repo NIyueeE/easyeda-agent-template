@@ -23,7 +23,7 @@ if (bunVersion) {
   const [major = 0, minor = 0] = bunVersion.split(".").map(Number);
   if (major < 1 || (major === 1 && minor < 5)) {
     failures.push(
-      `Bun 1.5+ is required; found ${bunVersion}. Upgrade Bun in WSL.`,
+      `Bun 1.5+ is required; found ${bunVersion}. Install Bun 1.5+ in WSL or set BUN to a supported executable.`,
     );
   }
 } else {
@@ -66,11 +66,12 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(
+// Keep host diagnostics off stdout so JSON-producing recipes stay parseable.
+console.error(
   `Host check passed: WSL, Windows-drive workspace ${root}, ` +
     `Bun ${bunVersion}, EasyEDA Pro ${realCli}.`,
 );
-console.log(`Client scratch directory: ${windowsWorkDir(root)}`);
-console.log(
+console.error(`Client scratch directory: ${windowsWorkDir(root)}`);
+console.error(
   "EasyEDA Pro must be running with its local CLI bridge; agent sessions use its MCP server.",
 );

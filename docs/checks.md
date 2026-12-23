@@ -92,6 +92,9 @@ These commands need the desktop client and the local bridge.
 | `just client-check` | Run `just client-doctor`, native schematic DRC, netlist export, and native PCB DRC |
 | `just open` | Open the generated `.eprj3` project in the visible EasyEDA Pro GUI |
 
+`just geometry` writes its JSON document to stdout and sends host diagnostics to
+stderr, so redirected output remains valid JSON.
+
 Client commands require WSL, a repository under `/mnt/<drive>/`, Bun `1.5+`, and
 the Windows EasyEDA Pro executable. `just client-doctor` verifies the version and
 local CLI bridge against the running Windows client; MCP sessions use the same
@@ -145,3 +148,8 @@ the finding as a layout problem. When a rule conflicts with the board, update th
 declared rule or the layout and leave a note in the design review. For a native DRC
 finding, inspect the reported item in EasyEDA Pro and rerun `just client-check`
 after rebuilding.
+
+If `just client-doctor` reports `CLI_NOT_CONNECTED`, launch EasyEDA Pro in Windows
+or run `easyeda-pro activate`, then retry. The MCP HTTP endpoint and desktop CLI
+bridge start separately; a successful MCP request does not show that the bridge is
+connected.

@@ -22,6 +22,36 @@ grep -rnE "easyeda-agent-template|example-env-sensor" . --exclude-dir=.git --exc
 bridge。供代理访问的 EasyEDA Pro 必须已经启动 MCP 服务。`just check` 和
 `just review` 等离线命令仍可在托管 Linux CI 中运行。
 
+如需提供 MCP 端点，可在 Windows 中启动 HTTP 服务：
+
+```bash
+easyeda-pro --mcp http --port 3030 --token <token> --host 127.0.0.1 --cors http://localhost
+```
+
+读取项目级 `.mcp.json` 的 MCP 客户端可以使用：
+
+```json
+{
+  "mcpServers": {
+    "easyeda-pro": {
+      "type": "http",
+      "url": "http://127.0.0.1:3030/mcp",
+      "headers": {
+        "Authorization": "Bearer <token>"
+      }
+    }
+  }
+}
+```
+
+把它保存为仓库根目录的 `.mcp.json`。文件包含 bearer token，因此 Git 会忽略它。
+HTTP MCP 请求成功只说明 MCP 服务可以访问；`just client-doctor` 检查的是桌面
+CLI bridge。如果它报告 `CLI_NOT_CONNECTED`，请在 Windows 中启动 EasyEDA Pro
+或运行 `easyeda-pro activate`，然后重试。
+
+如果 WSL 中的 `bun` 低于 1.5，请安装受支持的版本，或通过 `BUN` 指向另一个
+可执行文件，例如 `BUN=/path/to/bun just check`。
+
 ## 改名清单
 
 | # | 文件 | 要改什么 |

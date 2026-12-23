@@ -26,6 +26,38 @@ before native work. EasyEDA Pro must already be running with MCP enabled for
 agent access. Offline checks such as `just check` and `just review` can still run
 in hosted Linux CI.
 
+To provide an MCP endpoint, start the HTTP server in Windows:
+
+```bash
+easyeda-pro --mcp http --port 3030 --token <token> --host 127.0.0.1 --cors http://localhost
+```
+
+An MCP client that reads a project-local `.mcp.json` can use:
+
+```json
+{
+  "mcpServers": {
+    "easyeda-pro": {
+      "type": "http",
+      "url": "http://127.0.0.1:3030/mcp",
+      "headers": {
+        "Authorization": "Bearer <token>"
+      }
+    }
+  }
+}
+```
+
+Save this as `.mcp.json` in the repository root. Git ignores the file because it
+contains the bearer token. A successful HTTP MCP request only shows that the MCP
+server is reachable. `just client-doctor` checks the desktop CLI bridge. If it
+reports `CLI_NOT_CONNECTED`, launch EasyEDA Pro or run `easyeda-pro activate` in
+Windows, then retry.
+
+If the WSL `bun` is older than 1.5, install a supported version or point the
+recipes at another binary with `BUN`, for example
+`BUN=/path/to/bun just check`.
+
 ## Rename checklist
 
 | # | File | What to change |
